@@ -945,6 +945,63 @@
                 let stepIndex = 0;
                 let activeBgmIntervalMs = 165;
 
+                function ensureContext() {
+                    if (ctx) return ctx;
+                    try {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioCtx) return null;
+                        ctx = new AudioCtx();
+                        masterGain = ctx.createGain();
+                        masterGain.gain.setValueAtTime(muted ? 0 : 0.28, ctx.currentTime);
+                        masterGain.connect(ctx.destination);
+                    } catch (_) {
+                        ctx = null;
+                        masterGain = null;
+                    }
+                    return ctx;
+                }
+
+                function playTone(freq, duration, type = 'triangle', gainVal = 0.12, dest = masterGain, endFreq = null) {
+                    const ac = ensureContext();
+                    if (!ac || !dest || muted || !freq || freq <= 0) return;
+                    try {
+                        const now = ac.currentTime;
+                        const osc = ac.createOscillator();
+                        const gain = ac.createGain();
+                        osc.type = type;
+                        osc.frequency.setValueAtTime(freq, now);
+                        if (endFreq && endFreq > 0) {
+                            osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+                        }
+                        gain.gain.setValueAtTime(0.0001, now);
+                        gain.gain.linearRampToValueAtTime(gainVal, now + 0.012);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                        osc.connect(gain);
+                        gain.connect(dest);
+                        osc.start(now);
+                        osc.stop(now + duration + 0.02);
+                    } catch (_) {}
+                }
+
+                function playKick(dest = masterGain) {
+                    const ac = ensureContext();
+                    if (!ac || !dest || muted) return;
+                    try {
+                        const now = ac.currentTime;
+                        const osc = ac.createOscillator();
+                        const gain = ac.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(135, now);
+                        osc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+                        gain.gain.setValueAtTime(0.18, now);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+                        osc.connect(gain);
+                        gain.connect(dest);
+                        osc.start(now);
+                        osc.stop(now + 0.13);
+                    } catch (_) {}
+                }
+
                 // Progressive milestone soundtrack tiers:
                 // Floor 1-4: bright/adventurous D dorian/minor
                 // Floor 5+: Clockwork / Brass shift (Warden & Basements unlocked)
@@ -2453,14 +2510,10 @@
                 const basementCount = Math.floor(state.floor / 5);
                 for (let b = 0; b < basementCount && openSpots.length > 4; b++) {
                     const bSpot = openSpots.pop();
-                    state.basements.push({
-                        id: b,
-                        x: bSpot.x,
-                        y: bSpot.y,
-                        radius: 15
-                    });
+                    state.basements.push({ x: bSpot.x, y: bSpot.y, radius: 15 });
                 }
 
+                // Spawn statues ('S') on Floor 5+ from remaining open spots
                 spawnFloorStatues(openSpots);
 
                 const greedBonusCoins = state.isGreedRound ? 6 + Math.min(4, Math.floor(state.floor * 0.4)) : 0;
@@ -3065,7 +3118,12 @@
                 // Expansion statue countdown & collapse
                 if (state.expansionTimer > 0) {
                     state.expansionTimer = Math.max(0, state.expansionTimer - dt);
-                    state.expansionCracking = state.expansionTimer <= 2.2;
+                    state.expansionCracking = state.expansionTimer <= 2.5;
+                    if (state.expansionCracking && Math.random() < dt * 16) {
+                        const ex = state.camera.x + Math.random() * VIEW_W;
+                        const ey = state.camera.y + Math.random() * VIEW_H;
+                        spawnParticles(ex, ey, '#fb7185', 2, 65);
+                    }
                     if (state.expansionTimer <= 0) {
                         collapseExpandedMap();
                     }
@@ -3424,11 +3482,26 @@
                             if (e.timer <= 0) {
                                 e.state = 'charge';
                                 e.timer = 0.36;
+                                e.ghostTimer = 0;
                             }
                         } else if (e.state === 'charge') {
                             e.vx = e.chargeDirX * e.speed * 2.75 * eSpeedMult;
                             e.vy = e.chargeDirY * e.speed * 2.75 * eSpeedMult;
                             e.timer -= dt;
+                            e.ghostTimer = (e.ghostTimer || 0) - dt;
+                            if (e.ghostTimer <= 0) {
+                                e.ghostTimer = 0.04;
+                                state.ghosts.push({
+                                    x: e.x,
+                                    y: e.y,
+                                    glyph: 'B',
+                                    color: '#fb923c',
+                                    radius: e.radius,
+                                    alpha: 0.48,
+                                    life: 0.2,
+                                    maxLife: 0.2
+                                });
+                            }
                             if (e.timer <= 0) {
                                 e.state = 'recover';
                                 e.timer = 0.55;
@@ -3580,35 +3653,48 @@
                         const cx = (c + 0.5) * TILE;
                         const cy = (r + 0.5) * TILE;
 
-                        if (state.expandedGrid[r] && state.expandedGrid[r][c]) {
-                            ctx.fillStyle = state.expansionCracking
-                                ? 'rgba(244, 63, 94, 0.16)'
-                                : 'rgba(56, 189, 248, 0.11)';
-                            ctx.fillRect(tx, ty, TILE, TILE);
-                        }
-
                         if (cell === '.') {
                             if (state.voidGrid[r] && state.voidGrid[r][c]) {
-                                ctx.fillStyle = '#030107';
+                                ctx.fillStyle = 'rgba(24, 9, 46, 0.92)';
                                 ctx.fillRect(tx + 1, ty + 1, TILE - 2, TILE - 2);
                                 ctx.strokeStyle = 'rgba(168, 85, 247, 0.72)';
-                                ctx.lineWidth = 1.4;
+                                ctx.lineWidth = 1.2;
                                 ctx.strokeRect(tx + 2, ty + 2, TILE - 4, TILE - 4);
                                 ctx.fillStyle = '#c084fc';
-                                ctx.font = 'bold 13px "Courier New", monospace';
-                                ctx.fillText('■', cx, cy);
-                                ctx.font = '14px "Courier New", monospace';
+                                ctx.fillText('■', cx, cy + 1);
                             } else if (state.iceGrid[r] && state.iceGrid[r][c]) {
-                                ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
-                                ctx.fillRect(tx + 1, ty + 1, TILE - 2, TILE - 2);
-                                ctx.strokeStyle = 'rgba(125, 211, 252, 0.42)';
+                                ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+                                ctx.fillRect(tx, ty, TILE, TILE);
+                                ctx.strokeStyle = 'rgba(125, 211, 252, 0.35)';
                                 ctx.lineWidth = 1;
-                                ctx.strokeRect(tx + 2, ty + 2, TILE - 4, TILE - 4);
+                                ctx.strokeRect(tx + 1, ty + 1, TILE - 2, TILE - 2);
                                 ctx.fillStyle = '#7dd3fc';
                                 ctx.fillText('·', cx, cy);
                             } else {
                                 ctx.fillStyle = atmo.floorDot;
                                 ctx.fillText('·', cx, cy);
+                            }
+                        }
+
+                        if (state.expandedGrid[r] && state.expandedGrid[r][c]) {
+                            ctx.fillStyle = state.expansionCracking
+                                ? 'rgba(244, 63, 94, 0.18)'
+                                : 'rgba(56, 189, 248, 0.11)';
+                            ctx.fillRect(tx, ty, TILE, TILE);
+                            if (state.expansionCracking) {
+                                ctx.save();
+                                ctx.strokeStyle = 'rgba(251, 113, 133, 0.75)';
+                                ctx.lineWidth = 1.3;
+                                ctx.beginPath();
+                                ctx.moveTo(tx + 4, ty + 5);
+                                ctx.lineTo(tx + TILE * 0.52, ty + TILE * 0.46);
+                                ctx.lineTo(tx + TILE - 6, ty + TILE * 0.25);
+                                ctx.moveTo(tx + TILE * 0.52, ty + TILE * 0.46);
+                                ctx.lineTo(tx + TILE * 0.35, ty + TILE - 5);
+                                ctx.moveTo(tx + TILE * 0.52, ty + TILE * 0.46);
+                                ctx.lineTo(tx + TILE - 5, ty + TILE - 6);
+                                ctx.stroke();
+                                ctx.restore();
                             }
                         }
                     }
@@ -3653,7 +3739,7 @@
 
                 const pulse = 1 + Math.sin(performance.now() * 0.006) * 0.1;
 
-                // Statues 'S'
+                // Statues 'S' with square outline
                 for (const st of state.statues) {
                     ctx.save();
                     const colorMap = {
@@ -3662,6 +3748,11 @@
                         expansion: '#38bdf8'
                     };
                     const col = st.activated ? '#64748b' : (colorMap[st.type] || '#f472b6');
+                    const boxSize = (st.radius + 4) * 2 + Math.sin(st.pulsePhase || 0) * 2;
+                    ctx.strokeStyle = st.activated ? 'rgba(100, 116, 139, 0.45)' : col;
+                    ctx.lineWidth = st.activated ? 1.2 : 2;
+                    ctx.strokeRect(st.x - boxSize / 2, st.y - boxSize / 2, boxSize, boxSize);
+
                     ctx.fillStyle = col;
                     if (!st.activated) {
                         ctx.shadowColor = col;
@@ -3681,15 +3772,14 @@
                 ctx.fillText('>', state.exit.x, state.exit.y + 1);
                 ctx.restore();
 
-                // Basements 'v'
+                // Basements 'v' with square border
                 if (!state.inBasement && state.basements.length > 0) {
                     for (const b of state.basements) {
                         ctx.save();
-                        ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
-                        ctx.lineWidth = 1.5;
-                        ctx.beginPath();
-                        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-                        ctx.stroke();
+                        const sqSize = b.radius * 2;
+                        ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
+                        ctx.lineWidth = 1.6;
+                        ctx.strokeRect(b.x - sqSize / 2, b.y - sqSize / 2, sqSize, sqSize);
 
                         ctx.fillStyle = '#38bdf8';
                         ctx.shadowColor = 'rgba(56, 189, 248, 0.88)';
@@ -3723,9 +3813,24 @@
                     ctx.restore();
                 }
 
-                // Enemies
+                // Enemies (including Brute 'B' telegraph & charge/dash indicator)
                 for (const e of state.enemies) {
                     ctx.save();
+                    if (e.type === 'brute' && e.state === 'windup') {
+                        const dirX = e.chargeDirX || 0;
+                        const dirY = e.chargeDirY || 0;
+                        const aimLen = 135;
+                        const endX = e.x + dirX * aimLen;
+                        const endY = e.y + dirY * aimLen;
+                        ctx.strokeStyle = '#fbbf24';
+                        ctx.lineWidth = 2.6;
+                        ctx.setLineDash([8, 5]);
+                        ctx.beginPath();
+                        ctx.moveTo(e.x, e.y);
+                        ctx.lineTo(endX, endY);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                    }
                     ctx.fillStyle = e.color;
                     ctx.shadowColor = e.color;
                     ctx.shadowBlur = e.type === 'brute' && e.state === 'charge' ? 16 : 9;
