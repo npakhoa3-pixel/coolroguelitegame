@@ -943,58 +943,144 @@
                 let bgmTimer = null;
                 let muted = false;
                 let stepIndex = 0;
+                let activeBgmIntervalMs = 165;
 
-                function ensureContext() {
-                    if (ctx) return ctx;
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    if (!AudioCtx) return null;
-                    ctx = new AudioCtx();
-                    masterGain = ctx.createGain();
-                    masterGain.gain.value = muted ? 0 : 0.28;
-                    masterGain.connect(ctx.destination);
-                    return ctx;
-                }
-
-                function playTone(freq, duration, type = 'sine', gainVal = 0.12, dest = masterGain, endFreq = null) {
-                    const ac = ensureContext();
-                    if (!ac || !dest || muted) return;
-                    try {
-                        const now = ac.currentTime;
-                        const osc = ac.createOscillator();
-                        const gain = ac.createGain();
-                        osc.type = type;
-                        osc.frequency.setValueAtTime(freq, now);
-                        if (endFreq !== null) {
-                            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
-                        }
-                        gain.gain.setValueAtTime(0.0001, now);
-                        gain.gain.linearRampToValueAtTime(gainVal, now + 0.012);
-                        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-                        osc.connect(gain);
-                        gain.connect(dest);
-                        osc.start(now);
-                        osc.stop(now + duration + 0.02);
-                    } catch (_) {
-                        // Ignore audio scheduling errors
+                // Progressive milestone soundtrack tiers:
+                // Floor 1-4: bright/adventurous D dorian/minor
+                // Floor 5+: Clockwork / Brass shift (Warden & Basements unlocked)
+                // Floor 10+: Dimmer phrygian/minor pulse (Void Pits unlocked)
+                // Floor 25+: Brooding locrian/chromatic tension
+                // Floor 50+: Heavy industrial abyssal drone & pulse
+                // Floor 75+: Bleak dissonant tritone & minor-second dread
+                // Floor 100+: Cataclysmic void organ & relentless percussion
+                const MILESTONE_TRACKS = [
+                    {
+                        minFloor: 1,
+                        label: 'FLR 1+ TALE',
+                        tempoMs: 165,
+                        bassScale: [146.83, 146.83, 174.61, 196.00, 220.00, 196.00, 174.61, 130.81],
+                        bassWave: 'triangle',
+                        leadNotes: [293.66, 0, 349.23, 440.00, 523.25, 493.88, 440.00, 349.23, 329.63, 0, 392.00, 440.00, 587.33, 523.25, 440.00, 329.63],
+                        leadWave: 'square',
+                        leadVol: 0.052,
+                        droneFreq: 146.83,
+                        kickEvery: 4,
+                        hatEvery: 2
+                    },
+                    {
+                        minFloor: 5,
+                        label: 'FLR 5+ CLOCKWORK',
+                        tempoMs: 158,
+                        bassScale: [110.00, 110.00, 130.81, 146.83, 164.81, 146.83, 130.81, 98.00],
+                        bassWave: 'triangle',
+                        leadNotes: [293.66, 0, 349.23, 440.00, 523.25, 493.88, 440.00, 349.23, 329.63, 0, 392.00, 440.00, 587.33, 523.25, 440.00, 329.63],
+                        leadWave: 'square',
+                        leadVol: 0.055,
+                        droneFreq: 110.00,
+                        kickEvery: 4,
+                        hatEvery: 2
+                    },
+                    {
+                        minFloor: 10,
+                        label: 'FLR 10+ VOIDFALL',
+                        tempoMs: 154,
+                        bassScale: [73.42, 73.42, 77.78, 73.42, 98.00, 103.83, 87.31, 69.30],
+                        bassWave: 'sawtooth',
+                        leadNotes: [293.66, 0, 311.13, 0, 440.00, 415.30, 349.23, 311.13, 293.66, 0, 277.18, 311.13, 415.30, 349.23, 311.13, 220.00],
+                        leadWave: 'sawtooth',
+                        leadVol: 0.046,
+                        droneFreq: 73.42,
+                        kickEvery: 4,
+                        hatEvery: 2
+                    },
+                    {
+                        minFloor: 25,
+                        label: 'FLR 25+ SHADOW',
+                        tempoMs: 148,
+                        bassScale: [65.41, 65.41, 69.30, 61.74, 87.31, 92.50, 77.78, 61.74],
+                        bassWave: 'sawtooth',
+                        leadNotes: [261.63, 277.18, 0, 369.99, 349.23, 0, 277.18, 261.63, 246.94, 0, 311.13, 277.18, 261.63, 220.00, 207.65, 0],
+                        leadWave: 'sawtooth',
+                        leadVol: 0.048,
+                        droneFreq: 65.41,
+                        kickEvery: 2,
+                        hatEvery: 2
+                    },
+                    {
+                        minFloor: 50,
+                        label: 'FLR 50+ ABYSSAL',
+                        tempoMs: 142,
+                        bassScale: [55.00, 55.00, 58.27, 51.91, 73.42, 77.78, 65.41, 51.91],
+                        bassWave: 'sawtooth',
+                        leadNotes: [220.00, 233.08, 0, 311.13, 293.66, 233.08, 220.00, 0, 207.65, 220.00, 0, 293.66, 261.63, 207.65, 185.00, 164.81],
+                        leadWave: 'sawtooth',
+                        leadVol: 0.05,
+                        droneFreq: 55.00,
+                        kickEvery: 2,
+                        hatEvery: 1
+                    },
+                    {
+                        minFloor: 75,
+                        label: 'FLR 75+ DREAD',
+                        tempoMs: 136,
+                        bassScale: [49.00, 51.91, 49.00, 46.25, 65.41, 69.30, 58.27, 46.25],
+                        bassWave: 'sawtooth',
+                        leadNotes: [196.00, 207.65, 277.18, 0, 261.63, 207.65, 196.00, 185.00, 174.61, 185.00, 246.94, 0, 233.08, 185.00, 174.61, 146.83],
+                        leadWave: 'sawtooth',
+                        leadVol: 0.052,
+                        droneFreq: 49.00,
+                        kickEvery: 2,
+                        hatEvery: 1
+                    },
+                    {
+                        minFloor: 100,
+                        label: 'FLR 100+ OBLIVION',
+                        tempoMs: 128,
+                        bassScale: [43.65, 46.25, 43.65, 41.20, 61.74, 65.41, 51.91, 41.20],
+                        bassWave: 'sawtooth',
+                        leadNotes: [174.61, 185.00, 246.94, 261.63, 233.08, 185.00, 174.61, 164.81, 155.56, 164.81, 220.00, 233.08, 207.65, 164.81, 155.56, 130.81],
+                        leadWave: 'sawtooth',
+                        leadVol: 0.056,
+                        droneFreq: 43.65,
+                        kickEvery: 1,
+                        hatEvery: 1
                     }
+                ];
+
+                function getMilestoneTrack(floor) {
+                    let chosen = MILESTONE_TRACKS[0];
+                    for (const t of MILESTONE_TRACKS) {
+                        if (floor >= t.minFloor) {
+                            chosen = t;
+                        }
+                    }
+                    return chosen;
                 }
 
-                function playKick(dest = masterGain) {
+                function playDarkPad(freq, duration, gainVal = 0.045, dest = masterGain) {
                     const ac = ensureContext();
-                    if (!ac || !dest || muted) return;
+                    if (!ac || !dest || muted || !freq) return;
                     try {
                         const now = ac.currentTime;
                         const osc = ac.createOscillator();
+                        const filter = ac.createBiquadFilter();
                         const gain = ac.createGain();
-                        osc.type = 'sine';
-                        osc.frequency.setValueAtTime(145, now);
-                        osc.frequency.exponentialRampToValueAtTime(42, now + 0.13);
-                        gain.gain.setValueAtTime(0.24, now);
-                        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
-                        osc.connect(gain);
+
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(freq, now);
+
+                        filter.type = 'lowpass';
+                        filter.frequency.setValueAtTime(Math.max(160, freq * 3.2), now);
+
+                        gain.gain.setValueAtTime(0.0001, now);
+                        gain.gain.linearRampToValueAtTime(gainVal, now + 0.04);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                        osc.connect(filter);
+                        filter.connect(gain);
                         gain.connect(dest);
                         osc.start(now);
-                        osc.stop(now + 0.15);
+                        osc.stop(now + duration + 0.03);
                     } catch (_) {}
                 }
 
@@ -1036,34 +1122,44 @@
 
                     const isShrine = mode === 'shrine';
                     const isVault = !isShrine && state.inBasement;
+                    const track = getMilestoneTrack(state.floor);
                     const patternLen = 32;
                     const idx = stepIndex % patternLen;
 
                     const bassScale = isVault
                         ? [110, 110, 130.81, 146.83, 164.81, 146.83, 130.81, 98]
-                        : [73.42, 73.42, 87.31, 73.42, 98, 98, 110, 82.41];
+                        : track.bassScale;
                     const bassFreq = bassScale[idx % bassScale.length];
-                    playTone(bassFreq, isShrine ? 0.28 : 0.19, isShrine ? 'sine' : 'triangle', isShrine ? 0.09 : 0.14, masterGain);
+                    const bassWave = isShrine ? 'sine' : (isVault ? 'triangle' : track.bassWave);
+                    const bassGain = isShrine ? 0.09 : (state.floor >= 10 ? 0.16 : 0.14);
+                    playTone(bassFreq, isShrine ? 0.28 : 0.19, bassWave, bassGain, masterGain);
+
+                    // Low brooding pad / drone every 8 steps on Floor 10+
+                    if (!isShrine && state.floor >= 10 && idx % 8 === 0) {
+                        const padDepth = clamp((state.floor - 10) / 90, 0.15, 1);
+                        playDarkPad(track.droneFreq, 1.05, 0.035 + padDepth * 0.035, masterGain);
+                    }
 
                     if (!isShrine) {
-                        if (idx % 4 === 0) {
+                        if (idx % track.kickEvery === 0) {
                             playKick(masterGain);
                         }
-                        if (idx % 2 === 1) {
+                        if (idx % track.hatEvery === 1 || (track.hatEvery === 1 && idx % 2 === 0)) {
                             playHat(idx % 8 === 7, masterGain);
                         }
                         if (idx % 8 === 4) {
-                            playTone(195, 0.08, 'sawtooth', 0.05, masterGain, 95);
+                            const snarePitch = state.floor >= 25 ? 145 : 195;
+                            playTone(snarePitch, 0.08, 'sawtooth', 0.05, masterGain, 75);
                         }
                     }
 
                     const leadNotes = isShrine
                         ? [293.66, 349.23, 440, 523.25, 440, 349.23, 329.63, 293.66]
-                        : [293.66, 0, 349.23, 440, 523.25, 493.88, 440, 349.23, 329.63, 0, 392, 440, 587.33, 523.25, 440, 329.63];
+                        : track.leadNotes;
                     const note = leadNotes[idx % leadNotes.length];
                     if (note > 0) {
-                        const wave = isShrine ? 'sine' : 'square';
-                        const vol = isShrine ? 0.075 : 0.055;
+                        const wave = isShrine ? 'sine' : (isVault ? 'square' : track.leadWave);
+                        const vol = isShrine ? 0.075 : track.leadVol;
                         playTone(note, isShrine ? 0.24 : 0.14, wave, vol, masterGain);
                         setTimeout(() => {
                             if (!muted && state.mode === mode) {
@@ -1086,9 +1182,20 @@
                         if (ctx && ctx.state === 'suspended') {
                             ctx.resume().catch(() => {});
                         }
-                        const intervalMs = state.mode === 'shrine' ? 240 : 165;
+                        const track = getMilestoneTrack(state.floor);
+                        const intervalMs = state.mode === 'shrine' ? 240 : track.tempoMs;
+                        activeBgmIntervalMs = intervalMs;
                         tickBgm();
                         bgmTimer = setInterval(tickBgm, intervalMs);
+                    }
+                }
+
+                function refreshFloorBgm() {
+                    if (muted || (state.mode !== 'playing' && state.mode !== 'shrine')) return;
+                    const track = getMilestoneTrack(state.floor);
+                    const nextInterval = state.mode === 'shrine' ? 240 : track.tempoMs;
+                    if (!bgmTimer || nextInterval !== activeBgmIntervalMs) {
+                        syncBgmForMode();
                     }
                 }
 
@@ -1127,6 +1234,7 @@
                         }, 55);
                     },
                     syncBgmForMode,
+                    refreshFloorBgm,
                     toggle
                 };
             })();
@@ -2759,6 +2867,7 @@
                 updateHUD();
                 state.mode = 'playing';
                 audioEngine.syncBgmForMode();
+                audioEngine.refreshFloorBgm();
             }
 
             function triggerDash() {
