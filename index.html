@@ -727,6 +727,7 @@
                 <div><span class="hud-label">SCORE</span><span class="val-cyan" id="hudScore">0</span> <span class="hud-label">(BEST <span id="hudBest">0</span>)</span></div>
             </div>
             <div class="hud-actions">
+                <button class="audio-btn" id="pauseBtn" type="button" aria-label="Pause Game">PAUSE</button>
                 <button class="audio-btn" id="audioToggleBtn" type="button" aria-label="Toggle Audio">BGM: ON</button>
                 <button class="audio-btn" id="fullscreenBtn" type="button" aria-label="Toggle Fullscreen">FULLSCREEN</button>
             </div>
@@ -768,6 +769,18 @@
                     Move with <b>WASD</b> / <b>Arrow Keys</b>, dash with <b>Space</b> / <b>Shift</b>, collect gold (<b>$</b>), survive Greater Curses, Greed Rounds, Ice Patches, Void Pits (Floor 10+), Statues (<b>S</b>), and Basements (<b>v</b>) to reach the exit (<b>&gt;</b>).
                 </div>
                 <button class="btn-primary" id="startRestartBtn" type="button">START RUN</button>
+            </div>
+
+            <!-- Pause Modal -->
+            <div class="overlay-modal" id="pauseModal">
+                <div class="modal-title" id="pauseTitle">GAME PAUSED</div>
+                <div class="modal-sub" id="pauseSub">
+                    Take a breather. Timers, hazards, and enemies are frozen while paused.
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+                    <button class="btn-primary" id="resumeRunBtn" type="button">RESUME [ESC]</button>
+                    <button class="audio-btn" id="pauseRestartBtn" type="button" style="padding:10px 16px;font-size:0.86rem;">RESTART RUN</button>
+                </div>
             </div>
 
             <!-- Between-Floor Shrine & Curse Modal -->
@@ -919,23 +932,209 @@
                         if (lv >= PLATING_MAX_LV) return `MAXED (+0.65s hit / +0.10s dash)`;
                         const nextHit = PLATING_HIT_BONUS_TABLE[lv + 1].toFixed(2);
                         const nextDash = PLATING_DASH_BONUS_TABLE[lv + 1].toFixed(2);
-                        return `Lv.${lv + 1}/${PLATING_MAX_LV}: +${nextHit}s hit, +${nextDash}s dash i-frames`;
+                        return `Lv.${lv + 1}/${PLATING_MAX_LV}: +${nextHit}s hit i-frames & +${nextDash}s dash`;
                     }
-                },
-                {
-                    id: 'nova',
-                    name: 'Dash Nova',
-                    tag: 'BLAST',
-                    color: '#f472b6',
-                    baseCost: 45,
-                    costStep: 25,
-                    describe: (lv) => `Dash burst pushes/stuns nearby foes (Lv.${lv + 1})`
                 }
             ];
 
+            const audioEngine = (() => {
+                let ctx = null;
+                let masterGain = null;
+                let bgmTimer = null;
+                let muted = false;
+                let stepIndex = 0;
+
+                function ensureContext() {
+                    if (ctx) return ctx;
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return null;
+                    ctx = new AudioCtx();
+                    masterGain = ctx.createGain();
+                    masterGain.gain.value = muted ? 0 : 0.28;
+                    masterGain.connect(ctx.destination);
+                    return ctx;
+                }
+
+                function playTone(freq, duration, type = 'sine', gainVal = 0.12, dest = masterGain, endFreq = null) {
+                    const ac = ensureContext();
+                    if (!ac || !dest || muted) return;
+                    try {
+                        const now = ac.currentTime;
+                        const osc = ac.createOscillator();
+                        const gain = ac.createGain();
+                        osc.type = type;
+                        osc.frequency.setValueAtTime(freq, now);
+                        if (endFreq !== null) {
+                            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+                        }
+                        gain.gain.setValueAtTime(0.0001, now);
+                        gain.gain.linearRampToValueAtTime(gainVal, now + 0.012);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                        osc.connect(gain);
+                        gain.connect(dest);
+                        osc.start(now);
+                        osc.stop(now + duration + 0.02);
+                    } catch (_) {
+                        // Ignore audio scheduling errors
+                    }
+                }
+
+                function playKick(dest = masterGain) {
+                    const ac = ensureContext();
+                    if (!ac || !dest || muted) return;
+                    try {
+                        const now = ac.currentTime;
+                        const osc = ac.createOscillator();
+                        const gain = ac.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(145, now);
+                        osc.frequency.exponentialRampToValueAtTime(42, now + 0.13);
+                        gain.gain.setValueAtTime(0.24, now);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+                        osc.connect(gain);
+                        gain.connect(dest);
+                        osc.start(now);
+                        osc.stop(now + 0.15);
+                    } catch (_) {}
+                }
+
+                function playHat(open = false, dest = masterGain) {
+                    const ac = ensureContext();
+                    if (!ac || !dest || muted) return;
+                    try {
+                        const now = ac.currentTime;
+                        const dur = open ? 0.09 : 0.035;
+                        const bufSize = Math.max(1, Math.floor(ac.sampleRate * dur));
+                        const buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+                        const data = buf.getChannelData(0);
+                        for (let i = 0; i < bufSize; i++) {
+                            data[i] = Math.random() * 2 - 1;
+                        }
+                        const src = ac.createBufferSource();
+                        src.buffer = buf;
+
+                        const filter = ac.createBiquadFilter();
+                        filter.type = 'highpass';
+                        filter.frequency.setValueAtTime(open ? 6800 : 8200, now);
+
+                        const gain = ac.createGain();
+                        gain.gain.setValueAtTime(open ? 0.07 : 0.045, now);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+                        src.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(dest);
+                        src.start(now);
+                        src.stop(now + dur + 0.01);
+                    } catch (_) {}
+                }
+
+                function tickBgm() {
+                    if (muted || !ctx || ctx.state !== 'running') return;
+                    const mode = state.mode;
+                    if (mode !== 'playing' && mode !== 'shrine') return;
+
+                    const isShrine = mode === 'shrine';
+                    const isVault = !isShrine && state.inBasement;
+                    const patternLen = 32;
+                    const idx = stepIndex % patternLen;
+
+                    const bassScale = isVault
+                        ? [110, 110, 130.81, 146.83, 164.81, 146.83, 130.81, 98]
+                        : [73.42, 73.42, 87.31, 73.42, 98, 98, 110, 82.41];
+                    const bassFreq = bassScale[idx % bassScale.length];
+                    playTone(bassFreq, isShrine ? 0.28 : 0.19, isShrine ? 'sine' : 'triangle', isShrine ? 0.09 : 0.14, masterGain);
+
+                    if (!isShrine) {
+                        if (idx % 4 === 0) {
+                            playKick(masterGain);
+                        }
+                        if (idx % 2 === 1) {
+                            playHat(idx % 8 === 7, masterGain);
+                        }
+                        if (idx % 8 === 4) {
+                            playTone(195, 0.08, 'sawtooth', 0.05, masterGain, 95);
+                        }
+                    }
+
+                    const leadNotes = isShrine
+                        ? [293.66, 349.23, 440, 523.25, 440, 349.23, 329.63, 293.66]
+                        : [293.66, 0, 349.23, 440, 523.25, 493.88, 440, 349.23, 329.63, 0, 392, 440, 587.33, 523.25, 440, 329.63];
+                    const note = leadNotes[idx % leadNotes.length];
+                    if (note > 0) {
+                        const wave = isShrine ? 'sine' : 'square';
+                        const vol = isShrine ? 0.075 : 0.055;
+                        playTone(note, isShrine ? 0.24 : 0.14, wave, vol, masterGain);
+                        setTimeout(() => {
+                            if (!muted && state.mode === mode) {
+                                playTone(note * 0.5, 0.11, 'sine', vol * 0.45, masterGain);
+                            }
+                        }, 135);
+                    }
+
+                    stepIndex++;
+                }
+
+                function syncBgmForMode() {
+                    if (bgmTimer) {
+                        clearInterval(bgmTimer);
+                        bgmTimer = null;
+                    }
+                    if (muted) return;
+                    if (state.mode === 'playing' || state.mode === 'shrine') {
+                        ensureContext();
+                        if (ctx && ctx.state === 'suspended') {
+                            ctx.resume().catch(() => {});
+                        }
+                        const intervalMs = state.mode === 'shrine' ? 240 : 165;
+                        tickBgm();
+                        bgmTimer = setInterval(tickBgm, intervalMs);
+                    }
+                }
+
+                function toggle() {
+                    muted = !muted;
+                    const ac = ensureContext();
+                    if (masterGain && ac) {
+                        masterGain.gain.setTargetAtTime(muted ? 0 : 0.28, ac.currentTime, 0.02);
+                    }
+                    if (audioToggleBtn) {
+                        audioToggleBtn.textContent = muted ? 'BGM: OFF' : 'BGM: ON';
+                        audioToggleBtn.classList.toggle('muted', muted);
+                    }
+                    syncBgmForMode();
+                }
+
+                return {
+                    sfxCoin: () => {
+                        playTone(880, 0.08, 'triangle', 0.16, masterGain, 1174.66);
+                    },
+                    sfxDash: () => {
+                        playTone(260, 0.11, 'sawtooth', 0.14, masterGain, 620);
+                    },
+                    sfxHit: () => {
+                        playTone(165, 0.18, 'sawtooth', 0.22, masterGain, 58);
+                    },
+                    sfxFloor: () => {
+                        playTone(440, 0.1, 'triangle', 0.2, masterGain);
+                        setTimeout(() => playTone(554.37, 0.1, 'triangle', 0.2, masterGain), 70);
+                        setTimeout(() => playTone(659.25, 0.18, 'triangle', 0.22, masterGain), 140);
+                    },
+                    sfxClockTick: (urgent = false) => {
+                        playTone(urgent ? 1320 : 980, 0.045, 'square', urgent ? 0.18 : 0.12, masterGain, urgent ? 880 : 720);
+                        setTimeout(() => {
+                            playTone(urgent ? 1120 : 780, 0.035, 'triangle', 0.08, masterGain);
+                        }, 55);
+                    },
+                    syncBgmForMode,
+                    toggle
+                };
+            })();
+
+            const gameShell = document.querySelector('.game-shell');
+            const canvasViewport = document.getElementById('canvasViewport');
             const canvas = document.getElementById('arenaCanvas');
             const ctx = canvas.getContext('2d');
-
             const hudHearts = document.getElementById('hudHearts');
             const hudFloor = document.getElementById('hudFloor');
             const hudBestFloor = document.getElementById('hudBestFloor');
@@ -945,40 +1144,45 @@
             const hudBest = document.getElementById('hudBest');
             const dashFill = document.getElementById('dashFill');
             const dashStatusText = document.getElementById('dashStatusText');
-
             const curseBanner = document.getElementById('curseBanner');
             const curseBannerText = document.getElementById('curseBannerText');
             const curseBannerTag = document.getElementById('curseBannerTag');
             const stalkerSideHud = document.getElementById('stalkerSideHud');
+            const stalkerHudGlyph = document.getElementById('stalkerHudGlyph');
             const stalkerHudTimer = document.getElementById('stalkerHudTimer');
             const stalkerRingCircle = document.getElementById('stalkerRingCircle');
             const STALKER_RING_RADIUS = 24;
             const STALKER_RING_CIRCUMFERENCE = 2 * Math.PI * STALKER_RING_RADIUS;
             if (stalkerRingCircle) {
-                stalkerRingCircle.style.strokeDasharray = `${STALKER_RING_CIRCUMFERENCE.toFixed(2)}`;
+                stalkerRingCircle.style.strokeDasharray = STALKER_RING_CIRCUMFERENCE.toFixed(2);
                 stalkerRingCircle.style.strokeDashoffset = '0';
             }
-            const audioToggleBtn = document.getElementById('audioToggleBtn');
-            const fullscreenBtn = document.getElementById('fullscreenBtn');
-            const gameShell = document.querySelector('.game-shell');
             const runModal = document.getElementById('runModal');
             const modalTitle = document.getElementById('modalTitle');
             const modalSub = document.getElementById('modalSub');
             const startRestartBtn = document.getElementById('startRestartBtn');
-
+            const pauseModal = document.getElementById('pauseModal');
+            const pauseSub = document.getElementById('pauseSub');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const resumeRunBtn = document.getElementById('resumeRunBtn');
+            const pauseRestartBtn = document.getElementById('pauseRestartBtn');
             const shrineModal = document.getElementById('shrineModal');
             const shrineTitle = document.getElementById('shrineTitle');
             const shrineSub = document.getElementById('shrineSub');
             const shrineCurseBox = document.getElementById('shrineCurseBox');
             const upgradeGrid = document.getElementById('upgradeGrid');
             const nextFloorBtn = document.getElementById('nextFloorBtn');
-
+            const audioToggleBtn = document.getElementById('audioToggleBtn');
+            const fullscreenBtn = document.getElementById('fullscreenBtn');
             const joystickZone = document.getElementById('joystickZone');
             const joystickKnob = document.getElementById('joystickKnob');
             const touchDashBtn = document.getElementById('touchDashBtn');
 
+            const keys = Object.create(null);
+            const joyVec = { active: false, touchId: null, x: 0, y: 0 };
+
             const state = {
-                mode: 'start', // 'start' | 'playing' | 'shrine' | 'gameover'
+                mode: 'start',
                 floor: 1,
                 gold: 0,
                 coinMult: 1,
@@ -1011,16 +1215,16 @@
                 particles: [],
                 popups: [],
                 ghosts: [],
-                stalker: null,
-                stalkerSpawnTimer: 6.5,
-                spikeRain: null,
-                spikeRainSpawnTimer: 10.0,
-                rainDrops: [],
                 shakeTime: 0,
                 shakeMagnitude: 0,
                 floorElapsed: 0,
                 roundGraceTimer: 0,
                 obstacleSpawnTimer: 3.2,
+                stalker: null,
+                stalkerSpawnTimer: 999,
+                spikeRain: null,
+                spikeRainSpawnTimer: 999,
+                rainDrops: [],
                 windParticles: [],
                 hazards: [],
                 atmoSeed: { hue: 205, sat: 58, accentHex: '#7dd3fc' },
@@ -1033,196 +1237,26 @@
                 obstacleRateMult: 1,
                 bonusCoinsNextFloor: 0,
                 player: {
-                    x: 100,
-                    y: 100,
+                    x: 0,
+                    y: 0,
                     vx: 0,
                     vy: 0,
                     radius: 11,
-                    baseSpeed: 215,
                     hp: 3,
                     maxHp: 3,
-                    invulnTimer: 0,
-                    dashTimer: 0,
+                    baseSpeed: 215,
+                    dashSpeed: 540,
                     dashDuration: 0.16,
-                    dashSpeed: 560,
-                    dashCooldown: 0,
                     dashCooldownMax: 1.05,
+                    dashTimer: 0,
+                    dashCooldown: 0,
+                    invulnTimer: 0,
                     dashDirX: 1,
                     dashDirY: 0,
                     ghostTimer: 0,
                     slidingOnIce: false
                 }
             };
-
-            const keys = {};
-            const joyVec = { active: false, touchId: null, x: 0, y: 0 };
-
-            // Procedural Web Audio chiptune/synth engine (zero external audio assets)
-            const audioEngine = (() => {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                let ctxAudio = null;
-                let masterGain = null;
-                let bgmGain = null;
-                let enabled = true;
-                let stepTimer = null;
-                let stepIndex = 0;
-                let currentTrack = null;
-
-                const combatBassNotes = [73.42, 73.42, 87.31, 82.41, 65.41, 65.41, 73.42, 82.41];
-                const combatLeadNotes = [
-                    293.66, 0, 349.23, 440.00, 392.00, 349.23, 329.63, 293.66,
-                    261.63, 0, 329.63, 392.00, 349.23, 329.63, 293.66, 220.00
-                ];
-
-                const intermissionBassNotes = [110.00, 0, 87.31, 0, 98.00, 0, 82.41, 0];
-                const intermissionPadNotes = [
-                    220.00, 261.63, 329.63, 261.63,
-                    174.61, 220.00, 261.63, 220.00,
-                    196.00, 246.94, 293.66, 246.94,
-                    164.81, 196.00, 246.94, 196.00
-                ];
-
-                function ensureContext() {
-                    if (!AudioCtx) return null;
-                    if (!ctxAudio) {
-                        ctxAudio = new AudioCtx();
-                        masterGain = ctxAudio.createGain();
-                        masterGain.gain.value = enabled ? 0.22 : 0.0;
-                        masterGain.connect(ctxAudio.destination);
-
-                        bgmGain = ctxAudio.createGain();
-                        bgmGain.gain.value = 0.42;
-                        bgmGain.connect(masterGain);
-                    }
-                    if (ctxAudio.state === 'suspended') {
-                        ctxAudio.resume().catch(() => {});
-                    }
-                    return ctxAudio;
-                }
-
-                function playTone(freq, duration, type = 'triangle', volume = 0.25, target = masterGain, slideTo = null) {
-                    if (!enabled || freq <= 0) return;
-                    const ac = ensureContext();
-                    if (!ac || !target) return;
-
-                    const now = ac.currentTime;
-                    const osc = ac.createOscillator();
-                    const gain = ac.createGain();
-
-                    osc.type = type;
-                    osc.frequency.setValueAtTime(freq, now);
-                    if (slideTo && slideTo > 0) {
-                        osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
-                    }
-
-                    gain.gain.setValueAtTime(0.0001, now);
-                    gain.gain.linearRampToValueAtTime(volume, now + 0.012);
-                    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-                    osc.connect(gain);
-                    gain.connect(target);
-
-                    osc.start(now);
-                    osc.stop(now + duration + 0.02);
-                }
-
-                function tickBgm() {
-                    if (!enabled) return;
-                    const ac = ensureContext();
-                    if (!ac) return;
-
-                    if (state.mode === 'playing') {
-                        const bassFreq = combatBassNotes[stepIndex % combatBassNotes.length];
-                        const leadFreq = combatLeadNotes[stepIndex % combatLeadNotes.length];
-
-                        if (stepIndex % 2 === 0) {
-                            playTone(bassFreq, 0.22, 'sawtooth', 0.14, bgmGain);
-                        }
-                        if (leadFreq > 0) {
-                            playTone(leadFreq, 0.14, 'triangle', 0.12, bgmGain);
-                        }
-                    } else {
-                        const bassFreq = intermissionBassNotes[stepIndex % intermissionBassNotes.length];
-                        const padFreq = intermissionPadNotes[stepIndex % intermissionPadNotes.length];
-
-                        if (bassFreq > 0 && stepIndex % 2 === 0) {
-                            playTone(bassFreq, 0.45, 'sine', 0.15, bgmGain);
-                        }
-                        playTone(padFreq, 0.36, 'sine', 0.1, bgmGain);
-                    }
-
-                    stepIndex++;
-                }
-
-                function startBgmLoop(trackName, intervalMs) {
-                    if (stepTimer && currentTrack === trackName) return;
-                    stopBgmLoop();
-                    if (!enabled) return;
-                    currentTrack = trackName;
-                    stepIndex = 0;
-                    stepTimer = setInterval(tickBgm, intervalMs);
-                }
-
-                function stopBgmLoop() {
-                    if (stepTimer) {
-                        clearInterval(stepTimer);
-                        stepTimer = null;
-                    }
-                    currentTrack = null;
-                }
-
-                function syncBgmForMode() {
-                    if (!enabled) {
-                        stopBgmLoop();
-                        return;
-                    }
-                    ensureContext();
-                    if (state.mode === 'playing') {
-                        startBgmLoop('combat', 175);
-                    } else {
-                        startBgmLoop('intermission', 270);
-                    }
-                }
-
-                function toggle() {
-                    enabled = !enabled;
-                    if (masterGain && ctxAudio) {
-                        masterGain.gain.setTargetAtTime(enabled ? 0.22 : 0.0, ctxAudio.currentTime, 0.03);
-                    }
-                    if (enabled) {
-                        ensureContext();
-                        syncBgmForMode();
-                    } else {
-                        stopBgmLoop();
-                    }
-                    if (audioToggleBtn) {
-                        audioToggleBtn.textContent = enabled ? 'BGM: ON' : 'BGM: OFF';
-                        audioToggleBtn.classList.toggle('muted', !enabled);
-                    }
-                }
-
-                return {
-                    toggle,
-                    syncBgmForMode,
-                    sfxDash: () => playTone(260, 0.12, 'sine', 0.22, masterGain, 580),
-                    sfxCoin: () => {
-                        playTone(784, 0.08, 'triangle', 0.22, masterGain);
-                        setTimeout(() => playTone(1046.5, 0.11, 'triangle', 0.22, masterGain), 55);
-                    },
-                    sfxHit: () => playTone(150, 0.22, 'sawtooth', 0.28, masterGain, 55),
-                    sfxFloor: () => {
-                        playTone(440, 0.1, 'triangle', 0.2, masterGain);
-                        setTimeout(() => playTone(554.37, 0.1, 'triangle', 0.2, masterGain), 70);
-                        setTimeout(() => playTone(659.25, 0.18, 'triangle', 0.22, masterGain), 140);
-                    },
-                    sfxClockTick: (urgent = false) => {
-                        playTone(urgent ? 1320 : 980, 0.045, 'square', urgent ? 0.18 : 0.12, masterGain, urgent ? 880 : 720);
-                        setTimeout(() => {
-                            playTone(urgent ? 1120 : 780, 0.035, 'triangle', 0.08, masterGain);
-                        }, 55);
-                    }
-                };
-            })();
 
             function clamp(v, min, max) {
                 return Math.max(min, Math.min(max, v));
@@ -2863,6 +2897,7 @@
                 state.player.dashCooldownMax = 1.05;
 
                 runModal.classList.remove('active');
+                pauseModal.classList.remove('active');
                 shrineModal.classList.remove('active');
                 generateArena();
                 updateHUD();
@@ -2870,55 +2905,34 @@
                 audioEngine.syncBgmForMode();
             }
 
+            function togglePauseGame() {
+                if (state.mode === 'playing') {
+                    state.mode = 'paused';
+                    keys['KeyW'] = false;
+                    keys['KeyA'] = false;
+                    keys['KeyS'] = false;
+                    keys['KeyD'] = false;
+                    keys['ArrowUp'] = false;
+                    keys['ArrowDown'] = false;
+                    keys['ArrowLeft'] = false;
+                    keys['ArrowRight'] = false;
+                    resetJoystick();
+                    if (pauseSub) {
+                        pauseSub.innerHTML = `Floor <b>${state.floor}</b> • Score <b>${state.score}</b> • Gold <b>${state.gold}</b>. Press <b>Esc</b> or <b>P</b> to resume.`;
+                    }
+                    pauseModal.classList.add('active');
+                    audioEngine.syncBgmForMode();
+                    updateHUD();
+                } else if (state.mode === 'paused') {
+                    pauseModal.classList.remove('active');
+                    state.mode = 'playing';
+                    audioEngine.syncBgmForMode();
+                    updateHUD();
+                }
+            }
+
+            let lastTime = 0;
             function update(dt) {
-                if (state.shakeTime > 0) {
-                    state.shakeTime = Math.max(0, state.shakeTime - dt);
-                }
-
-                const atmo = getFloorAtmosphere(state.floor);
-                for (const wp of state.windParticles) {
-                    wp.phase += dt * (2.2 + atmo.depth * 3.5);
-                    const sway = Math.sin(wp.phase) * (10 + atmo.depth * 18);
-                    wp.x += (atmo.windVx + sway * 0.4) * dt;
-                    wp.y += (atmo.windVy + sway) * dt;
-
-                    if (wp.x > VIEW_W + 24) wp.x = -24;
-                    if (wp.x < -24) wp.x = VIEW_W + 24;
-                    if (wp.y > VIEW_H + 24) wp.y = -24;
-                    if (wp.y < -24) wp.y = VIEW_H + 24;
-                }
-
-                for (let i = state.particles.length - 1; i >= 0; i--) {
-                    const pt = state.particles[i];
-                    pt.life -= dt;
-                    if (pt.life <= 0) {
-                        state.particles.splice(i, 1);
-                        continue;
-                    }
-                    pt.x += pt.vx * dt;
-                    pt.y += pt.vy * dt;
-                    pt.vx *= 0.92;
-                    pt.vy *= 0.92;
-                }
-
-                for (let i = state.popups.length - 1; i >= 0; i--) {
-                    const pop = state.popups[i];
-                    pop.life -= dt;
-                    if (pop.life <= 0) {
-                        state.popups.splice(i, 1);
-                        continue;
-                    }
-                    pop.y += pop.vy * dt;
-                }
-
-                for (let i = state.ghosts.length - 1; i >= 0; i--) {
-                    const gh = state.ghosts[i];
-                    gh.life -= dt;
-                    if (gh.life <= 0) {
-                        state.ghosts.splice(i, 1);
-                    }
-                }
-
                 if (state.mode !== 'playing') return;
 
                 const p = state.player;
@@ -2927,286 +2941,289 @@
                     state.roundGraceTimer = Math.max(0, state.roundGraceTimer - dt);
                 }
 
-                // Special Floor 5+ Stalker ('W'): freezes you if you stop within 3s, or instakills if still moving at 0s
-                if (!state.inBasement && state.floor >= 5 && state.roundGraceTimer <= 0) {
+                if (state.shakeTime > 0) {
+                    state.shakeTime = Math.max(0, state.shakeTime - dt);
+                }
+
+                if (p.invulnTimer > 0) {
+                    p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+                }
+
+                if (p.dashCooldown > 0) {
+                    p.dashCooldown = Math.max(0, p.dashCooldown - dt);
+                }
+
+                // Expansion statue countdown & collapse
+                if (state.expansionTimer > 0) {
+                    state.expansionTimer = Math.max(0, state.expansionTimer - dt);
+                    state.expansionCracking = state.expansionTimer <= 2.2;
+                    if (state.expansionTimer <= 0) {
+                        collapseExpandedMap();
+                    }
+                }
+
+                // Dynamic obstacle spawning
+                if (!state.inBasement && state.roundGraceTimer <= 0) {
+                    state.obstacleSpawnTimer -= dt * (state.obstacleRateMult || 1);
+                    if (state.obstacleSpawnTimer <= 0) {
+                        const baseInterval = Math.max(1.5, 3.8 - state.floor * 0.2);
+                        state.obstacleSpawnTimer = baseInterval + Math.random() * 1.1;
+                        trySpawnDynamicObstacle();
+                    }
+                }
+
+                // Spike cycle update
+                for (const hz of state.hazards) {
+                    hz.cycleTimer -= dt;
+                    if (hz.cycleTimer <= 0) {
+                        hz.active = !hz.active;
+                        hz.cycleTimer = hz.active ? 1.15 : 1.05;
+                    }
+                }
+
+                // Player movement / dash / ice sliding
+                let moveX = 0;
+                let moveY = 0;
+                if (keys['KeyW'] || keys['ArrowUp']) moveY -= 1;
+                if (keys['KeyS'] || keys['ArrowDown']) moveY += 1;
+                if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
+                if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+                if (joyVec.active && (Math.abs(joyVec.x) > 0.08 || Math.abs(joyVec.y) > 0.08)) {
+                    moveX += joyVec.x;
+                    moveY += joyVec.y;
+                }
+
+                const inputLen = Math.hypot(moveX, moveY);
+                if (inputLen > 0) {
+                    moveX /= inputLen;
+                    moveY /= inputLen;
+                    if (p.dashTimer <= 0) {
+                        p.dashDirX = moveX;
+                        p.dashDirY = moveY;
+                    }
+                }
+
+                const onIce = p.dashTimer <= 0 && isOnIce(p.x, p.y, 4);
+                if (p.dashTimer > 0) {
+                    p.dashTimer = Math.max(0, p.dashTimer - dt);
+                    p.slidingOnIce = false;
+                    const stepDist = p.dashSpeed * dt;
+                    const steps = Math.max(1, Math.ceil(stepDist / 6));
+                    for (let s = 0; s < steps; s++) {
+                        p.x += (p.dashDirX * stepDist) / steps;
+                        p.y += (p.dashDirY * stepDist) / steps;
+                        resolveWallCollisions(p);
+                    }
+                    p.ghostTimer -= dt;
+                    if (p.ghostTimer <= 0) {
+                        p.ghostTimer = 0.035;
+                        state.ghosts.push({
+                            x: p.x,
+                            y: p.y,
+                            glyph: '@',
+                            color: '#22d3ee',
+                            radius: p.radius,
+                            alpha: 0.55,
+                            life: 0.22,
+                            maxLife: 0.22
+                        });
+                    }
+                } else if (onIce) {
+                    if (!p.slidingOnIce) {
+                        p.slidingOnIce = true;
+                        if (inputLen > 0) {
+                            p.vx = moveX * p.baseSpeed * 1.15;
+                            p.vy = moveY * p.baseSpeed * 1.15;
+                        } else if (Math.hypot(p.vx, p.vy) < 40) {
+                            p.vx = p.dashDirX * p.baseSpeed * 0.9;
+                            p.vy = p.dashDirY * p.baseSpeed * 0.9;
+                        }
+                    } else if (inputLen > 0) {
+                        p.vx += moveX * p.baseSpeed * 2.2 * dt;
+                        p.vy += moveY * p.baseSpeed * 2.2 * dt;
+                        const spd = Math.hypot(p.vx, p.vy);
+                        const cap = p.baseSpeed * 1.3;
+                        if (spd > cap) {
+                            p.vx = (p.vx / spd) * cap;
+                            p.vy = (p.vy / spd) * cap;
+                        }
+                    }
+                    const stepDist = Math.hypot(p.vx, p.vy) * dt;
+                    const steps = Math.max(1, Math.ceil(stepDist / 6));
+                    for (let s = 0; s < steps; s++) {
+                        p.x += (p.vx * dt) / steps;
+                        p.y += (p.vy * dt) / steps;
+                        resolveWallCollisions(p);
+                    }
+                } else {
+                    p.slidingOnIce = false;
+                    p.vx = moveX * p.baseSpeed;
+                    p.vy = moveY * p.baseSpeed;
+                    const stepDist = Math.hypot(p.vx, p.vy) * dt;
+                    const steps = Math.max(1, Math.ceil(stepDist / 6));
+                    for (let s = 0; s < steps; s++) {
+                        p.x += (p.vx * dt) / steps;
+                        p.y += (p.vy * dt) / steps;
+                        resolveWallCollisions(p);
+                    }
+                }
+
+                // Void Pit check (instakill unless dashing)
+                if (p.dashTimer <= 0 && isInVoidPit(p.x, p.y)) {
+                    killPlayerByVoid(p.x, p.y);
+                    return;
+                }
+
+                const speedMag = p.dashTimer > 0 ? p.dashSpeed : Math.hypot(p.vx, p.vy);
+                const isPlayerMoving = p.dashTimer > 0 || speedMag > 14;
+
+                // Clockwork Stalker (Floor 5+): must freeze within 3s or get instakilled
+                if (state.floor >= 5 && !state.inBasement) {
                     if (!state.stalker) {
                         state.stalkerSpawnTimer -= dt;
                         if (state.stalkerSpawnTimer <= 0) {
                             state.stalker = {
                                 timer: 3.0,
                                 maxTimer: 3.0,
-                                tickAccum: 0.45
+                                tickAccum: 0
                             };
-                            spawnPopup(p.x, p.y - 16, 'FREEZE! (3.0s)', '#facc15');
+                            spawnPopup(p.x, p.y - 22, 'W STALKER! FREEZE!', '#facc15');
                             audioEngine.sfxClockTick(false);
-                            updateHUD();
                         }
                     } else {
-                        const st = state.stalker;
-                        st.timer = Math.max(0, st.timer - dt);
-                        st.tickAccum -= dt;
-                        if (st.tickAccum <= 0 && st.timer > 0) {
-                            const urgent = st.timer <= 1.0;
-                            st.tickAccum = urgent ? 0.22 : 0.45;
-                            audioEngine.sfxClockTick(urgent);
+                        state.stalker.timer -= dt;
+                        state.stalker.tickAccum += dt;
+                        const tickInterval = state.stalker.timer <= 1.0 ? 0.25 : 0.5;
+                        if (state.stalker.tickAccum >= tickInterval) {
+                            state.stalker.tickAccum = 0;
+                            audioEngine.sfxClockTick(state.stalker.timer <= 1.0);
                         }
 
-                        const moveSpeed = Math.hypot(p.vx, p.vy);
-                        const isStill = moveSpeed < 14 && p.dashTimer <= 0;
-
-                        if (isStill) {
-                            spawnPopup(p.x, p.y - 18, 'SPARED!', '#22d3ee');
+                        if (!isPlayerMoving) {
                             state.stalker = null;
-                            state.stalkerSpawnTimer = randInt(8, 13);
-                            updateHUD();
-                        } else if (st.timer <= 0) {
+                            state.stalkerSpawnTimer = randInt(9, 14);
+                            spawnParticles(p.x, p.y, '#facc15', 12, 95);
+                            spawnPopup(p.x, p.y - 18, 'W VANISHED', '#fef08a');
+                        } else if (state.stalker.timer <= 0) {
+                            state.stalker = null;
                             p.hp = 0;
                             clearRoundTempHp();
-                            addShake(0.35, 10);
-                            spawnParticles(p.x, p.y, '#facc15', 24, 175);
-                            spawnPopup(p.x, p.y - 14, 'TIME EXPIRED!', '#facc15');
+                            addShake(0.34, 10);
+                            spawnParticles(p.x, p.y, '#facc15', 22, 165);
+                            spawnPopup(p.x, p.y - 16, 'STALKER CAUGHT YOU!', '#f43f5e');
                             audioEngine.sfxHit();
-                            state.stalker = null;
                             state.mode = 'gameover';
                             audioEngine.syncBgmForMode();
                             saveRecords();
                             updateHUD();
-                            modalTitle.textContent = 'CLAIMED BY THE CLOCK';
+                            modalTitle.textContent = 'CLAIMED BY THE CLOCKWORK STALKER';
                             modalTitle.className = 'modal-title danger';
-                            modalSub.innerHTML = `Failed to stop moving before the 3s timer ran out on <b>Floor ${state.floor}</b> with <b>${state.score}</b> score &amp; <b>${state.gold}</b> gold (Best: ${state.bestScore} / Flr ${state.bestFloor}).`;
+                            modalSub.innerHTML = `Failed to stop before the timer expired on <b>Floor ${state.floor}</b> with <b>${state.score}</b> score &amp; <b>${state.gold}</b> gold (Best: ${state.bestScore} / Flr ${state.bestFloor}).`;
                             startRestartBtn.textContent = 'PLAY AGAIN';
                             runModal.classList.add('active');
                             return;
-                        } else {
-                            updateHUD();
                         }
-                    }
-                }
-
-                // Special Floor 7+ Spike Rain: rain warning + nearest basement arrow, then 2-3s of falling spikes (-0.5 HP/s outside basement)
-                if (state.floor >= 7 && state.roundGraceTimer <= 0) {
-                    if (!state.spikeRain) {
-                        if (!state.inBasement && state.basements.length > 0) {
-                            state.spikeRainSpawnTimer -= dt;
-                            if (state.spikeRainSpawnTimer <= 0) {
-                                state.spikeRain = {
-                                    phase: 'warning',
-                                    timer: 2.2,
-                                    activeDuration: 2 + Math.random(),
-                                    dmgPopupTimer: 0
-                                };
-                                state.rainDrops = [];
-                                for (let i = 0; i < 65; i++) {
-                                    state.rainDrops.push({
-                                        x: Math.random() * VIEW_W,
-                                        y: Math.random() * VIEW_H,
-                                        speed: 420 + Math.random() * 240,
-                                        len: 12 + Math.random() * 14,
-                                        isSpike: false
-                                    });
-                                }
-                                spawnPopup(p.x, p.y - 20, 'SPIKE RAIN INCOMING! HIDE IN BASEMENT!', '#fb7185');
-                                audioEngine.sfxClockTick(true);
-                            }
-                        }
-                    } else {
-                        const sr = state.spikeRain;
-                        sr.timer -= dt;
-
-                        for (const drop of state.rainDrops) {
-                            drop.y += drop.speed * dt;
-                            drop.x -= 65 * dt;
-                            if (drop.y > VIEW_H + 20) {
-                                drop.y = -20;
-                                drop.x = Math.random() * VIEW_W;
-                                drop.isSpike = sr.phase === 'active';
-                            }
-                            if (drop.x < -20) drop.x += VIEW_W + 40;
-                        }
-
-                        if (sr.phase === 'warning') {
-                            if (sr.timer <= 0) {
-                                sr.phase = 'active';
-                                sr.timer = sr.activeDuration;
-                                sr.dmgPopupTimer = 0.25;
-                                for (const drop of state.rainDrops) {
-                                    drop.isSpike = true;
-                                    drop.speed = 560 + Math.random() * 260;
-                                }
-                                if (!state.inBasement) {
-                                    addShake(0.22, 5);
-                                    spawnPopup(p.x, p.y - 18, 'SPIKE RAIN!', '#f43f5e');
-                                }
-                            }
-                        } else if (sr.phase === 'active') {
-                            if (!state.inBasement) {
-                                p.hp = Math.max(0, Number((p.hp - 0.5 * dt).toFixed(4)));
-                                sr.dmgPopupTimer -= dt;
-                                if (sr.dmgPopupTimer <= 0) {
-                                    sr.dmgPopupTimer = 0.65;
-                                    spawnParticles(p.x, p.y, '#fb7185', 6, 90);
-                                    spawnPopup(p.x, p.y - 14, '-0.5 HP/s', '#fb7185');
-                                    audioEngine.sfxHit();
-                                }
-                                updateHUD();
-
-                                if (p.hp <= 0) {
-                                    clearRoundTempHp();
-                                    state.spikeRain = null;
-                                    state.rainDrops = [];
-                                    state.stalker = null;
-                                    state.mode = 'gameover';
-                                    audioEngine.syncBgmForMode();
-                                    saveRecords();
-                                    updateHUD();
-                                    modalTitle.textContent = 'PIERCED BY SPIKE RAIN';
-                                    modalTitle.className = 'modal-title danger';
-                                    modalSub.innerHTML = `Caught outside a basement during Spike Rain on <b>Floor ${state.floor}</b> with <b>${state.score}</b> score &amp; <b>${state.gold}</b> gold (Best: ${state.bestScore} / Flr ${state.bestFloor}).`;
-                                    startRestartBtn.textContent = 'PLAY AGAIN';
-                                    runModal.classList.add('active');
-                                    return;
-                                }
-                            }
-
-                            if (sr.timer <= 0) {
-                                state.spikeRain = null;
-                                state.rainDrops = [];
-                                state.spikeRainSpawnTimer = randInt(11, 16);
-                                if (!state.inBasement) {
-                                    spawnPopup(p.x, p.y - 16, 'RAIN CLEARED', '#38bdf8');
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (state.expansionTimer > 0) {
-                    state.expansionTimer = Math.max(0, state.expansionTimer - dt);
-                    if (state.expansionTimer <= 3.2 && !state.expansionCracking) {
-                        state.expansionCracking = true;
-                        addShake(0.2, 4);
-                        spawnPopup(p.x, p.y - 22, 'EXPANSION CRACKING!', '#fbbf24');
-                    }
-                    if (state.expansionTimer === 0) {
-                        collapseExpandedMap();
-                    }
-                }
-
-                const baseInterval = Math.max(1.15, 3.3 - state.floor * 0.16 - Math.min(1.2, state.floorElapsed * 0.03));
-                state.obstacleSpawnTimer -= dt * state.obstacleRateMult;
-                if (state.obstacleSpawnTimer <= 0) {
-                    trySpawnDynamicObstacle();
-                    state.obstacleSpawnTimer = baseInterval;
-                }
-
-                for (const hz of state.hazards) {
-                    hz.cycleTimer -= dt;
-                    if (hz.cycleTimer <= 0) {
-                        hz.active = !hz.active;
-                        hz.cycleTimer = hz.active ? 1.15 : 1.35;
-                    }
-                    if (state.roundGraceTimer <= 0 && hz.active && Math.hypot(p.x - hz.x, p.y - hz.y) <= p.radius + hz.radius - 2) {
-                        damagePlayer(hz.x, hz.y, '-1 HP');
-                    }
-                }
-
-                if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
-                if (p.dashCooldown > 0) {
-                    p.dashCooldown = Math.max(0, p.dashCooldown - dt);
-                    updateHUD();
-                }
-
-                let ix = 0;
-                let iy = 0;
-                if (keys['KeyW'] || keys['ArrowUp']) iy -= 1;
-                if (keys['KeyS'] || keys['ArrowDown']) iy += 1;
-                if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
-                if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
-
-                if (joyVec.active && (Math.abs(joyVec.x) > 0.08 || Math.abs(joyVec.y) > 0.08)) {
-                    ix = joyVec.x;
-                    iy = joyVec.y;
-                }
-
-                const mag = Math.hypot(ix, iy);
-                if (mag > 0) {
-                    ix /= mag;
-                    iy /= mag;
-                    p.dashDirX = ix;
-                    p.dashDirY = iy;
-                }
-
-                const onIcePatch = isOnIce(p.x, p.y, p.radius * 0.45);
-                if (onIcePatch && !p.slidingOnIce) {
-                    p.slidingOnIce = true;
-                    if (Math.hypot(p.vx, p.vy) < 20) {
-                        const slideX = mag > 0 ? ix : p.dashDirX;
-                        const slideY = mag > 0 ? iy : p.dashDirY;
-                        p.vx = slideX * p.baseSpeed * 1.12;
-                        p.vy = slideY * p.baseSpeed * 1.12;
-                    }
-                    spawnParticles(p.x, p.y, '#7dd3fc', 6, 75);
-                } else if (!onIcePatch) {
-                    p.slidingOnIce = false;
-                }
-
-                if (p.dashTimer > 0) {
-                    p.dashTimer = Math.max(0, p.dashTimer - dt);
-                    p.vx = p.dashDirX * p.dashSpeed;
-                    p.vy = p.dashDirY * p.dashSpeed;
-                    p.ghostTimer -= dt;
-                    if (p.ghostTimer <= 0) {
-                        p.ghostTimer = 0.028;
-                        state.ghosts.push({
-                            x: p.x,
-                            y: p.y,
-                            glyph: '@',
-                            color: '#22d3ee',
-                            life: 0.18,
-                            maxLife: 0.18
-                        });
-                    }
-                } else if (p.slidingOnIce) {
-                    if (Math.hypot(p.vx, p.vy) < 40) {
-                        const sx = mag > 0 ? ix : p.dashDirX;
-                        const sy = mag > 0 ? iy : p.dashDirY;
-                        p.vx = sx * p.baseSpeed * 1.12;
-                        p.vy = sy * p.baseSpeed * 1.12;
-                    } else {
-                        const slideSpeed = Math.max(p.baseSpeed * 1.12, Math.hypot(p.vx, p.vy));
-                        const curDirX = p.vx / Math.hypot(p.vx, p.vy);
-                        const curDirY = p.vy / Math.hypot(p.vx, p.vy);
-                        const steerX = mag > 0 ? curDirX + ix * 1.6 * dt : curDirX;
-                        const steerY = mag > 0 ? curDirY + iy * 1.6 * dt : curDirY;
-                        const sLen = Math.hypot(steerX, steerY) || 1;
-                        p.vx = (steerX / sLen) * slideSpeed;
-                        p.vy = (steerY / sLen) * slideSpeed;
                     }
                 } else {
-                    p.vx = ix * p.baseSpeed;
-                    p.vy = iy * p.baseSpeed;
+                    state.stalker = null;
                 }
 
-                const preMoveX = p.x;
-                const preMoveY = p.y;
-                const moveDist = Math.hypot(p.vx * dt, p.vy * dt);
-                const subSteps = Math.max(1, Math.ceil(moveDist / 8));
-                const stepDt = dt / subSteps;
-                for (let s = 0; s < subSteps; s++) {
-                    p.x += p.vx * stepDt;
-                    p.y += p.vy * stepDt;
-                    resolveWallCollisions(p);
+                // Spike Rain (Floor 7+): rain warning + arrow to nearest basement, then 2-3s spikes (-0.5 HP/s outside basement)
+                if (state.floor >= 7 && !state.inBasement && state.basements.length > 0) {
+                    if (!state.spikeRain) {
+                        state.spikeRainSpawnTimer -= dt;
+                        if (state.spikeRainSpawnTimer <= 0) {
+                            state.spikeRain = {
+                                phase: 'warning',
+                                timer: 1.8,
+                                rainDuration: 2.0 + Math.random() * 1.0,
+                                hpDrainAccum: 0
+                            };
+                            spawnPopup(p.x, p.y - 24, 'SPIKE RAIN INCOMING!', '#38bdf8');
+                        }
+                    } else {
+                        state.spikeRain.timer -= dt;
+                        if (state.spikeRain.phase === 'warning') {
+                            if (state.spikeRain.timer <= 0) {
+                                state.spikeRain.phase = 'raining';
+                                state.spikeRain.timer = state.spikeRain.rainDuration;
+                                addShake(0.22, 5);
+                                spawnPopup(p.x, p.y - 24, 'SPIKES FALLING! HIDE IN v!', '#fb7185');
+                            }
+                        } else if (state.spikeRain.phase === 'raining') {
+                            const insideBasement = state.basements.some(b => Math.hypot(p.x - b.x, p.y - b.y) <= b.radius + 6);
+                            if (!insideBasement && p.dashTimer <= 0) {
+                                state.spikeRain.hpDrainAccum += dt;
+                                if (state.spikeRain.hpDrainAccum >= 1.0) {
+                                    state.spikeRain.hpDrainAccum -= 1.0;
+                                    p.hp = Math.max(0, p.hp - 0.5);
+                                    spawnParticles(p.x, p.y, '#fb7185', 8, 90);
+                                    spawnPopup(p.x, p.y - 14, '-0.5 HP RAIN', '#fb7185');
+                                    audioEngine.sfxHit();
+                                    updateHUD();
+                                    if (p.hp <= 0) {
+                                        clearRoundTempHp();
+                                        state.stalker = null;
+                                        state.spikeRain = null;
+                                        state.mode = 'gameover';
+                                        audioEngine.syncBgmForMode();
+                                        saveRecords();
+                                        updateHUD();
+                                        modalTitle.textContent = 'SKEWERED BY SPIKE RAIN';
+                                        modalTitle.className = 'modal-title danger';
+                                        modalSub.innerHTML = `Caught outside a basement during Spike Rain on <b>Floor ${state.floor}</b> with <b>${state.score}</b> score &amp; <b>${state.gold}</b> gold.`;
+                                        startRestartBtn.textContent = 'PLAY AGAIN';
+                                        runModal.classList.add('active');
+                                        return;
+                                    }
+                                }
+                            } else {
+                                state.spikeRain.hpDrainAccum = 0;
+                            }
+
+                            if (state.spikeRain.timer <= 0) {
+                                state.spikeRain = null;
+                                state.spikeRainSpawnTimer = randInt(10, 15);
+                                spawnPopup(p.x, p.y - 20, 'SPIKE RAIN ENDED', '#34d399');
+                            }
+                        }
+                    }
+                } else {
+                    state.spikeRain = null;
                 }
 
-                if (Math.abs(p.x - (preMoveX + p.vx * dt)) > 0.1) p.vx = 0;
-                if (Math.abs(p.y - (preMoveY + p.vy * dt)) > 0.1) p.vy = 0;
-
-                // Stepping onto a Void Pit while not dashing is an instant kill
-                if (p.dashTimer <= 0 && isInVoidPit(p.x, p.y)) {
-                    killPlayerByVoid(p.x, p.y);
-                    return;
+                // Update rain streaks when warning or raining
+                const rainActive = Boolean(state.spikeRain);
+                if (rainActive) {
+                    while (state.rainDrops.length < 70) {
+                        state.rainDrops.push({
+                            x: Math.random() * VIEW_W,
+                            y: Math.random() * VIEW_H,
+                            len: 12 + Math.random() * 16,
+                            speed: 520 + Math.random() * 220
+                        });
+                    }
+                    for (const drop of state.rainDrops) {
+                        drop.x -= drop.speed * 0.22 * dt;
+                        drop.y += drop.speed * dt;
+                        if (drop.y > VIEW_H || drop.x < -20) {
+                            drop.x = Math.random() * (VIEW_W + 80);
+                            drop.y = -20;
+                        }
+                    }
+                } else if (state.rainDrops.length > 0) {
+                    state.rainDrops = [];
                 }
 
+                // Statues
+                for (const st of state.statues) {
+                    st.pulsePhase += dt * 4;
+                    if (!st.activated && Math.hypot(p.x - st.x, p.y - st.y) <= p.radius + st.radius + 2) {
+                        activateStatue(st);
+                    }
+                }
+
+                // Coins
                 for (let i = state.coins.length - 1; i >= 0; i--) {
                     const c = state.coins[i];
                     c.bobPhase += dt * 4.2;
@@ -3226,13 +3243,7 @@
                     }
                 }
 
-                for (const st of state.statues) {
-                    st.pulsePhase += dt * 3.6;
-                    if (!st.activated && Math.hypot(p.x - st.x, p.y - st.y) <= p.radius + st.radius + 3) {
-                        activateStatue(st);
-                    }
-                }
-
+                // Basement entrances ('v')
                 if (!state.inBasement && state.basements.length > 0) {
                     for (let bIdx = 0; bIdx < state.basements.length; bIdx++) {
                         const b = state.basements[bIdx];
@@ -3243,6 +3254,7 @@
                     }
                 }
 
+                // Exit ('>')
                 if (Math.hypot(p.x - state.exit.x, p.y - state.exit.y) <= p.radius + state.exit.radius) {
                     if (state.inBasement) {
                         exitBasementToFloor();
@@ -3265,256 +3277,235 @@
                     return;
                 }
 
-                for (let i = state.projectiles.length - 1; i >= 0; i--) {
-                    const pr = state.projectiles[i];
-                    pr.life -= dt;
-                    pr.x += pr.vx * dt;
-                    pr.y += pr.vy * dt;
-                    if (pr.life <= 0 || pointHitsWall(pr.x, pr.y, pr.radius)) {
-                        spawnParticles(pr.x, pr.y, '#c084fc', 6, 75);
-                        state.projectiles.splice(i, 1);
-                        continue;
-                    }
-                    if (Math.hypot(p.x - pr.x, p.y - pr.y) <= p.radius + pr.radius) {
-                        state.projectiles.splice(i, 1);
-                        damagePlayer(pr.x, pr.y, '-1 HP');
+                // Active spikes
+                if (state.roundGraceTimer <= 0 && p.dashTimer <= 0 && p.invulnTimer <= 0) {
+                    for (const hz of state.hazards) {
+                        if (hz.active && Math.hypot(p.x - hz.x, p.y - hz.y) <= p.radius + hz.radius - 2) {
+                            damagePlayer(hz.x, hz.y, '-1 HP SPIKE');
+                            if (state.mode !== 'playing') return;
+                            break;
+                        }
                     }
                 }
 
-                const eSpeedScale = state.roundGraceTimer > 0 ? 0 : state.enemySpeedMult;
-                for (let i = 0; i < state.enemies.length; i++) {
-                    const e = state.enemies[i];
-                    const toPlayerX = p.x - e.x;
-                    const toPlayerY = p.y - e.y;
-                    const distToPlayer = Math.hypot(toPlayerX, toPlayerY) || 1;
-                    const dirX = toPlayerX / distToPlayer;
-                    const dirY = toPlayerY / distToPlayer;
+                // Enemies
+                const eSpeedMult = state.enemySpeedMult || 1;
+                for (const e of state.enemies) {
+                    const toPx = p.x - e.x;
+                    const toPy = p.y - e.y;
+                    const dist = Math.hypot(toPx, toPy) || 1;
+                    const nx = toPx / dist;
+                    const ny = toPy / dist;
 
-                    if (e.type === 'goblin') {
-                        const perpX = -dirY * e.flankSign * 0.25;
-                        const perpY = dirX * e.flankSign * 0.25;
-                        let moveX = dirX + perpX;
-                        let moveY = dirY + perpY;
-
-                        const feelerDist = e.radius + 14;
-                        if (pointHitsWall(e.x + dirX * feelerDist, e.y + dirY * feelerDist, 4)) {
-                            moveX = -dirY * e.flankSign;
-                            moveY = dirX * e.flankSign;
-                        }
-
-                        for (let j = 0; j < state.enemies.length; j++) {
-                            if (i === j) continue;
-                            const other = state.enemies[j];
-                            const sx = e.x - other.x;
-                            const sy = e.y - other.y;
-                            const sDist = Math.hypot(sx, sy);
-                            if (sDist > 0 && sDist < 24) {
-                                moveX += (sx / sDist) * 0.8;
-                                moveY += (sy / sDist) * 0.8;
-                            }
-                        }
-
-                        const mLen = Math.hypot(moveX, moveY) || 1;
-                        e.x += (moveX / mLen) * e.speed * eSpeedScale * dt;
-                        e.y += (moveY / mLen) * e.speed * eSpeedScale * dt;
-                        resolveWallCollisions(e);
-                    } else if (e.type === 'brute') {
+                    if (e.type === 'brute') {
                         if (e.state === 'stalk') {
-                            if (eSpeedScale > 0) {
-                                e.timer -= dt;
-                                e.x += dirX * e.speed * eSpeedScale * dt;
-                                e.y += dirY * e.speed * eSpeedScale * dt;
-                                resolveWallCollisions(e);
-                                if (e.timer <= 0 && distToPlayer < 360) {
-                                    e.state = 'telegraph';
-                                    e.timer = 0.44;
-                                    e.chargeDirX = dirX;
-                                    e.chargeDirY = dirY;
-                                    spawnPopup(e.x, e.y - 16, '!', '#fde047');
-                                }
+                            e.vx = nx * e.speed * eSpeedMult;
+                            e.vy = ny * e.speed * eSpeedMult;
+                            e.timer -= dt;
+                            if (e.timer <= 0 && dist < 240) {
+                                e.state = 'windup';
+                                e.timer = 0.42;
+                                e.chargeDirX = nx;
+                                e.chargeDirY = ny;
                             }
-                        } else if (e.state === 'telegraph') {
+                        } else if (e.state === 'windup') {
+                            e.vx = 0;
+                            e.vy = 0;
                             e.timer -= dt;
                             if (e.timer <= 0) {
                                 e.state = 'charge';
-                                e.timer = 0.42;
+                                e.timer = 0.36;
                             }
                         } else if (e.state === 'charge') {
+                            e.vx = e.chargeDirX * e.speed * 2.75 * eSpeedMult;
+                            e.vy = e.chargeDirY * e.speed * 2.75 * eSpeedMult;
                             e.timer -= dt;
-                            e.ghostTimer -= dt;
-                            if (e.ghostTimer <= 0) {
-                                e.ghostTimer = 0.028;
-                                state.ghosts.push({
-                                    x: e.x,
-                                    y: e.y,
-                                    glyph: 'B',
-                                    color: '#fb923c',
-                                    life: 0.18,
-                                    maxLife: 0.18
-                                });
-                            }
-                            const chargeSpeed = e.speed * 3.4 * Math.max(1, state.enemySpeedMult);
-                            const prevX = e.x;
-                            const prevY = e.y;
-                            e.x += e.chargeDirX * chargeSpeed * dt;
-                            e.y += e.chargeDirY * chargeSpeed * dt;
-                            resolveWallCollisions(e);
-                            const movedDist = Math.hypot(e.x - prevX, e.y - prevY);
-                            if (movedDist < chargeSpeed * dt * 0.25 || e.timer <= 0) {
+                            if (e.timer <= 0) {
                                 e.state = 'recover';
-                                e.timer = 0.52;
-                                addShake(0.12, 4);
-                                spawnParticles(e.x, e.y, '#fb923c', 8, 95);
+                                e.timer = 0.55;
                             }
-                        } else if (e.state === 'recover') {
+                        } else {
+                            e.vx = 0;
+                            e.vy = 0;
                             e.timer -= dt;
                             if (e.timer <= 0) {
                                 e.state = 'stalk';
-                                e.timer = 0.75 + Math.random() * 0.55;
+                                e.timer = 0.75 + Math.random() * 0.5;
                             }
                         }
+                        e.x += e.vx * dt;
+                        e.y += e.vy * dt;
+                        resolveWallCollisions(e);
                     } else if (e.type === 'warlock') {
-                        const preferredDist = 175;
-                        let moveX = 0;
-                        let moveY = 0;
-                        if (distToPlayer > preferredDist + 30) {
-                            moveX += dirX;
-                            moveY += dirY;
-                        } else if (distToPlayer < preferredDist - 35) {
-                            moveX -= dirX;
-                            moveY -= dirY;
-                        }
-                        moveX += -dirY * e.strafeSign * 0.65;
-                        moveY += dirX * e.strafeSign * 0.65;
-
-                        const mLen = Math.hypot(moveX, moveY) || 1;
-                        e.x += (moveX / mLen) * e.speed * eSpeedScale * dt;
-                        e.y += (moveY / mLen) * e.speed * eSpeedScale * dt;
+                        const perpX = -ny * e.strafeSign;
+                        const perpY = nx * e.strafeSign;
+                        const desiredDist = 145;
+                        const radialPush = dist > desiredDist + 25 ? 0.65 : (dist < desiredDist - 25 ? -0.55 : 0.1);
+                        e.vx = (nx * radialPush + perpX * 0.85) * e.speed * eSpeedMult;
+                        e.vy = (ny * radialPush + perpY * 0.85) * e.speed * eSpeedMult;
+                        e.x += e.vx * dt;
+                        e.y += e.vy * dt;
                         resolveWallCollisions(e);
 
                         e.timer -= dt;
-                        e.aimX = dirX;
-                        e.aimY = dirY;
-                        if (e.timer <= 0) {
-                            const boltSpeed = 240;
+                        if (e.timer <= 0 && state.roundGraceTimer <= 0) {
+                            e.timer = 1.9 + Math.random() * 0.7;
                             state.projectiles.push({
-                                x: e.x + dirX * 14,
-                                y: e.y + dirY * 14,
-                                vx: dirX * boltSpeed,
-                                vy: dirY * boltSpeed,
-                                radius: 5,
-                                life: 2.1
+                                x: e.x,
+                                y: e.y,
+                                vx: nx * 195 * eSpeedMult,
+                                vy: ny * 195 * eSpeedMult,
+                                radius: 6,
+                                life: 2.4
                             });
-                            spawnParticles(e.x + dirX * 12, e.y + dirY * 12, '#c084fc', 6, 70);
-                            e.timer = 1.85 + Math.random() * 0.7;
                         }
                     } else if (e.type === 'phantom') {
-                        e.phase += dt * 5;
-                        const waveX = -dirY * Math.sin(e.phase) * 0.35;
-                        const waveY = dirX * Math.sin(e.phase) * 0.35;
-                        const mLen = Math.hypot(dirX + waveX, dirY + waveY) || 1;
-                        const nextX = clamp(e.x + ((dirX + waveX) / mLen) * e.speed * eSpeedScale * dt, TILE * 0.5, state.worldW - TILE * 0.5);
-                        const nextY = clamp(e.y + ((dirY + waveY) / mLen) * e.speed * eSpeedScale * dt, TILE * 0.5, state.worldH - TILE * 0.5);
-                        const tileCol = clamp(Math.floor(nextX / TILE), 0, state.cols - 1);
-                        const tileRow = clamp(Math.floor(nextY / TILE), 0, state.rows - 1);
-                        if (state.grid[tileRow][tileCol] !== ' ') {
-                            e.x = nextX;
-                            e.y = nextY;
-                        } else {
-                            resolveWallCollisions(e);
-                        }
+                        e.phase += dt * 3.5;
+                        const weave = Math.cos(e.phase) * 0.45;
+                        e.vx = (nx - ny * weave) * e.speed * eSpeedMult;
+                        e.vy = (ny + nx * weave) * e.speed * eSpeedMult;
+                        e.x += e.vx * dt;
+                        e.y += e.vy * dt;
+                        e.x = clamp(e.x, e.radius, state.worldW - e.radius);
+                        e.y = clamp(e.y, e.radius, state.worldH - e.radius);
+                    } else {
+                        const flank = dist < 130 ? 0.35 * e.flankSign : 0;
+                        e.vx = (nx - ny * flank) * e.speed * eSpeedMult;
+                        e.vy = (ny + nx * flank) * e.speed * eSpeedMult;
+                        e.x += e.vx * dt;
+                        e.y += e.vy * dt;
+                        resolveWallCollisions(e);
                     }
 
-                    if (Math.hypot(p.x - e.x, p.y - e.y) <= p.radius + e.radius - 1) {
-                        damagePlayer(e.x, e.y, '-1 HP');
+                    if (state.roundGraceTimer <= 0 && Math.hypot(p.x - e.x, p.y - e.y) <= p.radius + e.radius) {
+                        damagePlayer(e.x, e.y, `-1 HP ${e.glyph}`);
+                        if (state.mode !== 'playing') return;
                     }
                 }
 
+                // Enemy projectiles
+                for (let i = state.projectiles.length - 1; i >= 0; i--) {
+                    const pr = state.projectiles[i];
+                    pr.x += pr.vx * dt;
+                    pr.y += pr.vy * dt;
+                    pr.life -= dt;
+
+                    if (pr.life <= 0 || pointHitsWall(pr.x, pr.y, pr.radius * 0.7)) {
+                        spawnParticles(pr.x, pr.y, '#c084fc', 5, 70);
+                        state.projectiles.splice(i, 1);
+                        continue;
+                    }
+
+                    if (state.roundGraceTimer <= 0 && Math.hypot(p.x - pr.x, p.y - pr.y) <= p.radius + pr.radius) {
+                        damagePlayer(pr.x, pr.y, '-1 ORB');
+                        state.projectiles.splice(i, 1);
+                        if (state.mode !== 'playing') return;
+                    }
+                }
+
+                // Ambient wind particles
+                const atmo = getFloorAtmosphere(state.floor);
+                for (const wp of state.windParticles) {
+                    wp.phase += dt * 2.4;
+                    wp.x += (atmo.windVx + Math.sin(wp.phase) * 14) * dt;
+                    wp.y += (atmo.windVy + Math.cos(wp.phase * 0.8) * 10) * dt;
+                    if (wp.x < -30) wp.x += VIEW_W + 60;
+                    if (wp.x > VIEW_W + 30) wp.x -= VIEW_W + 60;
+                    if (wp.y < -30) wp.y += VIEW_H + 60;
+                    if (wp.y > VIEW_H + 30) wp.y -= VIEW_H + 60;
+                }
+
+                // Ghosts, particles, popups
+                for (let i = state.ghosts.length - 1; i >= 0; i--) {
+                    const gh = state.ghosts[i];
+                    gh.life -= dt;
+                    if (gh.life <= 0) state.ghosts.splice(i, 1);
+                }
+                for (let i = state.particles.length - 1; i >= 0; i--) {
+                    const pt = state.particles[i];
+                    pt.x += pt.vx * dt;
+                    pt.y += pt.vy * dt;
+                    pt.life -= dt;
+                    if (pt.life <= 0) state.particles.splice(i, 1);
+                }
+                for (let i = state.popups.length - 1; i >= 0; i--) {
+                    const pop = state.popups[i];
+                    pop.y += pop.vy * dt;
+                    pop.life -= dt;
+                    if (pop.life <= 0) state.popups.splice(i, 1);
+                }
+
                 syncCamera(false, dt);
+                updateHUD();
             }
 
             function render() {
                 const atmo = getFloorAtmosphere(state.floor);
                 ctx.save();
-                ctx.clearRect(0, 0, VIEW_W, VIEW_H);
                 ctx.fillStyle = atmo.bgVoid;
                 ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-                let shakeX = 0;
-                let shakeY = 0;
                 if (state.shakeTime > 0) {
-                    shakeX = (Math.random() * 2 - 1) * state.shakeMagnitude;
-                    shakeY = (Math.random() * 2 - 1) * state.shakeMagnitude;
+                    const sx = (Math.random() * 2 - 1) * state.shakeMagnitude;
+                    const sy = (Math.random() * 2 - 1) * state.shakeMagnitude;
+                    ctx.translate(sx, sy);
                 }
 
-                ctx.translate(-state.camera.x + shakeX, -state.camera.y + shakeY);
-
-                const minCol = clamp(Math.floor((state.camera.x - TILE) / TILE), 0, state.cols - 1);
-                const maxCol = clamp(Math.ceil((state.camera.x + VIEW_W + TILE) / TILE), 0, state.cols - 1);
-                const minRow = clamp(Math.floor((state.camera.y - TILE) / TILE), 0, state.rows - 1);
-                const maxRow = clamp(Math.ceil((state.camera.y + VIEW_H + TILE) / TILE), 0, state.rows - 1);
-
+                ctx.translate(-state.camera.x, -state.camera.y);
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.font = 'bold 14px "Courier New", monospace';
-                ctx.fillStyle = atmo.abyssDot;
-                for (let r = minRow; r <= maxRow; r++) {
-                    for (let c = minCol; c <= maxCol; c++) {
-                        if (state.grid[r][c] === ' ') {
-                            ctx.fillText('·', (c + 0.5) * TILE, (r + 0.5) * TILE);
-                        }
-                    }
-                }
 
-                ctx.font = 'bold 14px "Courier New", monospace';
-                ctx.fillStyle = atmo.floorDot;
+                const minCol = clamp(Math.floor(state.camera.x / TILE) - 1, 0, state.cols - 1);
+                const maxCol = clamp(Math.ceil((state.camera.x + VIEW_W) / TILE) + 1, 0, state.cols - 1);
+                const minRow = clamp(Math.floor(state.camera.y / TILE) - 1, 0, state.rows - 1);
+                const maxRow = clamp(Math.ceil((state.camera.y + VIEW_H) / TILE) + 1, 0, state.rows - 1);
+
+                // Floor dots, ice patches, and void pits
+                ctx.font = '14px "Courier New", monospace';
                 for (let r = minRow; r <= maxRow; r++) {
                     for (let c = minCol; c <= maxCol; c++) {
-                        if (state.grid[r][c] === '.') {
-                            const tx = c * TILE;
-                            const ty = r * TILE;
-                            const isExp = Boolean(state.expandedGrid[r] && state.expandedGrid[r][c]);
+                        const cell = state.grid[r]?.[c];
+                        if (!cell || cell === ' ') continue;
+                        const tx = c * TILE;
+                        const ty = r * TILE;
+                        const cx = (c + 0.5) * TILE;
+                        const cy = (r + 0.5) * TILE;
+
+                        if (state.expandedGrid[r] && state.expandedGrid[r][c]) {
+                            ctx.fillStyle = state.expansionCracking
+                                ? 'rgba(244, 63, 94, 0.16)'
+                                : 'rgba(56, 189, 248, 0.11)';
+                            ctx.fillRect(tx, ty, TILE, TILE);
+                        }
+
+                        if (cell === '.') {
                             if (state.voidGrid[r] && state.voidGrid[r][c]) {
-                                ctx.fillStyle = '#030108';
-                                ctx.strokeStyle = 'rgba(168, 85, 247, 0.78)';
-                                ctx.lineWidth = 1.4;
-                                ctx.fillRect(tx + 2, ty + 2, TILE - 4, TILE - 4);
-                                ctx.strokeRect(tx + 2, ty + 2, TILE - 4, TILE - 4);
-                                ctx.strokeStyle = 'rgba(126, 34, 206, 0.45)';
-                                ctx.strokeRect(tx + 7, ty + 7, TILE - 14, TILE - 14);
-                                ctx.fillStyle = atmo.floorDot;
-                            } else if (state.iceGrid[r] && state.iceGrid[r][c]) {
-                                ctx.fillStyle = 'rgba(14, 165, 233, 0.34)';
-                                ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
-                                ctx.lineWidth = 1;
-                                ctx.fillRect(tx + 2, ty + 2, TILE - 4, TILE - 4);
-                                ctx.strokeRect(tx + 2, ty + 2, TILE - 4, TILE - 4);
-                                ctx.fillStyle = atmo.floorDot;
-                            } else if (isExp) {
-                                ctx.fillStyle = 'rgba(20, 184, 166, 0.22)';
+                                ctx.fillStyle = '#030107';
                                 ctx.fillRect(tx + 1, ty + 1, TILE - 2, TILE - 2);
-                                if (state.expansionCracking) {
-                                    const flash = 0.45 + 0.4 * Math.sin(performance.now() * 0.02 + c + r);
-                                    ctx.strokeStyle = `rgba(251, 191, 36, ${flash.toFixed(2)})`;
-                                    ctx.lineWidth = 1.2;
-                                    ctx.beginPath();
-                                    ctx.moveTo(tx + 6, ty + 6);
-                                    ctx.lineTo(tx + TILE * 0.55, ty + TILE * 0.48);
-                                    ctx.lineTo(tx + TILE - 7, ty + TILE - 6);
-                                    ctx.moveTo(tx + TILE * 0.55, ty + TILE * 0.48);
-                                    ctx.lineTo(tx + 10, ty + TILE - 8);
-                                    ctx.stroke();
-                                }
-                                ctx.fillStyle = '#5eead4';
-                                ctx.fillText('·', (c + 0.5) * TILE, (r + 0.5) * TILE);
-                                ctx.fillStyle = atmo.floorDot;
+                                ctx.strokeStyle = 'rgba(168, 85, 247, 0.72)';
+                                ctx.lineWidth = 1.4;
+                                ctx.strokeRect(tx + 2, ty + 2, TILE - 4, TILE - 4);
+                                ctx.fillStyle = '#c084fc';
+                                ctx.font = 'bold 13px "Courier New", monospace';
+                                ctx.fillText('■', cx, cy);
+                                ctx.font = '14px "Courier New", monospace';
+                            } else if (state.iceGrid[r] && state.iceGrid[r][c]) {
+                                ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+                                ctx.fillRect(tx + 1, ty + 1, TILE - 2, TILE - 2);
+                                ctx.strokeStyle = 'rgba(125, 211, 252, 0.42)';
+                                ctx.lineWidth = 1;
+                                ctx.strokeRect(tx + 2, ty + 2, TILE - 4, TILE - 4);
+                                ctx.fillStyle = '#7dd3fc';
+                                ctx.fillText('·', cx, cy);
                             } else {
-                                ctx.fillText('·', (c + 0.5) * TILE, (r + 0.5) * TILE);
+                                ctx.fillStyle = atmo.floorDot;
+                                ctx.fillText('·', cx, cy);
                             }
                         }
                     }
                 }
 
+                // Walls '#'
                 ctx.font = 'bold 19px "Courier New", monospace';
                 ctx.lineWidth = 1.2;
                 for (let r = minRow; r <= maxRow; r++) {
@@ -3522,24 +3513,23 @@
                         if (state.grid[r][c] === '#') {
                             const tx = c * TILE;
                             const ty = r * TILE;
-                            const isExp = Boolean(state.expandedGrid[r] && state.expandedGrid[r][c]);
-                            ctx.fillStyle = isExp ? 'rgba(17, 94, 89, 0.72)' : atmo.wallFill;
-                            ctx.strokeStyle = isExp ? 'rgba(45, 212, 191, 0.72)' : atmo.wallStroke;
+                            ctx.fillStyle = state.isGreedRound && !state.inBasement
+                                ? 'rgba(120, 82, 10, 0.62)'
+                                : atmo.wallFill;
+                            ctx.strokeStyle = state.isGreedRound && !state.inBasement
+                                ? 'rgba(250, 204, 21, 0.65)'
+                                : atmo.wallStroke;
                             ctx.fillRect(tx + 2, ty + 2, TILE - 4, TILE - 4);
                             ctx.strokeRect(tx + 2, ty + 2, TILE - 4, TILE - 4);
-                            if (isExp && state.expansionCracking) {
-                                ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
-                                ctx.beginPath();
-                                ctx.moveTo(tx + 5, ty + 5);
-                                ctx.lineTo(tx + TILE - 5, ty + TILE - 5);
-                                ctx.stroke();
-                            }
-                            ctx.fillStyle = isExp ? '#99f6e4' : atmo.wallGlyph;
+                            ctx.fillStyle = state.isGreedRound && !state.inBasement
+                                ? '#fde047'
+                                : atmo.wallGlyph;
                             ctx.fillText('#', (c + 0.5) * TILE, (r + 0.5) * TILE + 1);
                         }
                     }
                 }
 
+                // Spikes '^'
                 for (const hz of state.hazards) {
                     ctx.save();
                     ctx.fillStyle = hz.active ? '#fb7185' : '#475569';
@@ -3553,6 +3543,27 @@
                 }
 
                 const pulse = 1 + Math.sin(performance.now() * 0.006) * 0.1;
+
+                // Statues 'S'
+                for (const st of state.statues) {
+                    ctx.save();
+                    const colorMap = {
+                        protection: '#34d399',
+                        greed: '#fbbf24',
+                        expansion: '#38bdf8'
+                    };
+                    const col = st.activated ? '#64748b' : (colorMap[st.type] || '#f472b6');
+                    ctx.fillStyle = col;
+                    if (!st.activated) {
+                        ctx.shadowColor = col;
+                        ctx.shadowBlur = 10;
+                    }
+                    ctx.font = `bold ${Math.round(20 * pulse)}px "Courier New", monospace`;
+                    ctx.fillText('S', st.x, st.y + 1);
+                    ctx.restore();
+                }
+
+                // Exit '>'
                 ctx.save();
                 ctx.fillStyle = '#10b981';
                 ctx.shadowColor = 'rgba(16, 185, 129, 0.85)';
@@ -3561,19 +3572,18 @@
                 ctx.fillText('>', state.exit.x, state.exit.y + 1);
                 ctx.restore();
 
+                // Basements 'v'
                 if (!state.inBasement && state.basements.length > 0) {
                     for (const b of state.basements) {
-                        const bx = Math.floor(b.x / TILE) * TILE;
-                        const by = Math.floor(b.y / TILE) * TILE;
                         ctx.save();
-                        ctx.fillStyle = 'rgba(14, 165, 233, 0.24)';
-                        ctx.strokeStyle = 'rgba(125, 211, 252, 0.88)';
-                        ctx.lineWidth = 1.6;
-                        ctx.fillRect(bx + 2, by + 2, TILE - 4, TILE - 4);
-                        ctx.strokeRect(bx + 2, by + 2, TILE - 4, TILE - 4);
+                        ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+                        ctx.stroke();
 
                         ctx.fillStyle = '#38bdf8';
-                        ctx.shadowColor = 'rgba(56, 189, 248, 0.92)';
+                        ctx.shadowColor = 'rgba(56, 189, 248, 0.88)';
                         ctx.shadowBlur = 12;
                         ctx.font = `bold ${Math.round(21 * pulse)}px "Courier New", monospace`;
                         ctx.fillText('v', b.x, b.y + 1);
@@ -3581,116 +3591,105 @@
                     }
                 }
 
-                for (const st of state.statues) {
-                    const sx = Math.floor(st.x / TILE) * TILE;
-                    const sy = Math.floor(st.y / TILE) * TILE;
-                    const sColor = st.type === 'protection'
-                        ? '#34d399'
-                        : st.type === 'greed'
-                            ? '#fbbf24'
-                            : '#38bdf8';
-                    ctx.save();
-                    ctx.globalAlpha = st.activated ? 0.35 : 1;
-                    ctx.fillStyle = st.activated ? 'rgba(51, 65, 85, 0.25)' : 'rgba(244, 114, 182, 0.16)';
-                    ctx.strokeStyle = st.activated ? '#475569' : sColor;
-                    ctx.lineWidth = 1.4;
-                    ctx.fillRect(sx + 4, sy + 4, TILE - 8, TILE - 8);
-                    ctx.strokeRect(sx + 4, sy + 4, TILE - 8, TILE - 8);
-
-                    ctx.fillStyle = st.activated ? '#64748b' : sColor;
-                    if (!st.activated) {
-                        ctx.shadowColor = sColor;
-                        ctx.shadowBlur = 10;
-                    }
-                    ctx.font = 'bold 20px "Courier New", monospace';
-                    ctx.fillText('S', st.x, st.y + 1);
-                    ctx.restore();
-                }
-
+                // Coins '$'
+                ctx.font = 'bold 17px "Courier New", monospace';
                 for (const c of state.coins) {
-                    const bobY = c.y + Math.sin(c.bobPhase) * 3.2;
+                    const bobY = Math.sin(c.bobPhase) * 2.5;
                     ctx.save();
                     ctx.fillStyle = '#fbbf24';
-                    ctx.shadowColor = 'rgba(251, 191, 36, 0.78)';
-                    ctx.shadowBlur = 10;
-                    ctx.font = 'bold 18px "Courier New", monospace';
-                    ctx.fillText('$', c.x, bobY + 1);
+                    ctx.shadowColor = 'rgba(251, 191, 36, 0.8)';
+                    ctx.shadowBlur = 8;
+                    ctx.fillText('$', c.x, c.y + bobY);
                     ctx.restore();
                 }
 
+                // Dash ghosts
                 for (const gh of state.ghosts) {
-                    const alpha = clamp(gh.life / gh.maxLife, 0, 1) * 0.45;
+                    const ratio = clamp(gh.life / gh.maxLife, 0, 1);
                     ctx.save();
-                    ctx.globalAlpha = alpha;
+                    ctx.globalAlpha = gh.alpha * ratio;
                     ctx.fillStyle = gh.color;
-                    ctx.font = 'bold 20px "Courier New", monospace';
+                    ctx.font = 'bold 21px "Courier New", monospace';
                     ctx.fillText(gh.glyph, gh.x, gh.y + 1);
                     ctx.restore();
                 }
 
+                // Enemies
                 for (const e of state.enemies) {
                     ctx.save();
-                    if (e.type === 'phantom') {
-                        ctx.globalAlpha = 0.78 + Math.sin(e.phase) * 0.16;
-                    }
                     ctx.fillStyle = e.color;
                     ctx.shadowColor = e.color;
-                    ctx.shadowBlur = 10;
-                    ctx.font = e.type === 'brute'
-                        ? 'bold 21px "Courier New", monospace'
-                        : 'bold 19px "Courier New", monospace';
+                    ctx.shadowBlur = e.type === 'brute' && e.state === 'charge' ? 16 : 9;
+                    const glyphSize = e.type === 'brute' ? 23 : 20;
+                    ctx.font = `bold ${glyphSize}px "Courier New", monospace`;
                     ctx.fillText(e.glyph, e.x, e.y + 1);
-
-                    if (e.type === 'brute' && e.state === 'telegraph') {
-                        ctx.strokeStyle = 'rgba(251, 146, 60, 0.55)';
-                        ctx.setLineDash([5, 5]);
-                        ctx.lineWidth = 1.5;
-                        ctx.beginPath();
-                        ctx.moveTo(e.x, e.y);
-                        ctx.lineTo(e.x + e.chargeDirX * 130, e.y + e.chargeDirY * 130);
-                        ctx.stroke();
-                        ctx.setLineDash([]);
-
-                        ctx.fillStyle = '#fde047';
-                        ctx.font = 'bold 15px "Courier New", monospace';
-                        ctx.fillText('!', e.x, e.y - 18);
-                    }
                     ctx.restore();
                 }
 
+                // Projectiles
                 for (const pr of state.projectiles) {
                     ctx.save();
-                    ctx.fillStyle = '#e879f9';
+                    ctx.fillStyle = '#c084fc';
                     ctx.shadowColor = 'rgba(192, 132, 252, 0.9)';
                     ctx.shadowBlur = 10;
-                    ctx.font = 'bold 16px "Courier New", monospace';
+                    ctx.font = 'bold 17px "Courier New", monospace';
                     ctx.fillText('*', pr.x, pr.y + 1);
                     ctx.restore();
                 }
 
+                // Player '@'
                 const p = state.player;
-                const blinkSkip = p.invulnTimer > 0 && p.dashTimer <= 0 && Math.floor(performance.now() / 70) % 2 === 0;
+                const blinkSkip = p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0;
                 if (!blinkSkip) {
                     ctx.save();
-                    ctx.fillStyle = p.dashTimer > 0 ? '#a5f3fc' : '#22d3ee';
-                    ctx.shadowColor = 'rgba(34, 211, 238, 0.9)';
+                    ctx.fillStyle = p.dashTimer > 0 ? '#67e8f9' : '#22d3ee';
+                    ctx.shadowColor = p.dashTimer > 0 ? 'rgba(103, 232, 249, 0.95)' : 'rgba(34, 211, 238, 0.85)';
                     ctx.shadowBlur = p.dashTimer > 0 ? 16 : 11;
-                    ctx.font = 'bold 21px "Courier New", monospace';
+                    ctx.font = 'bold 22px "Courier New", monospace';
                     ctx.fillText('@', p.x, p.y + 1);
                     ctx.restore();
                 }
 
-                for (const pt of state.particles) {
+                // Guidance arrow toward nearest basement during Spike Rain
+                if (state.spikeRain && !state.inBasement && state.basements.length > 0) {
+                    let nearest = state.basements[0];
+                    let bestD = Math.hypot(nearest.x - p.x, nearest.y - p.y);
+                    for (let i = 1; i < state.basements.length; i++) {
+                        const d = Math.hypot(state.basements[i].x - p.x, state.basements[i].y - p.y);
+                        if (d < bestD) {
+                            bestD = d;
+                            nearest = state.basements[i];
+                        }
+                    }
+                    const ang = Math.atan2(nearest.y - p.y, nearest.x - p.x);
+                    const orbitDist = 30;
+                    const ax = p.x + Math.cos(ang) * orbitDist;
+                    const ay = p.y + Math.sin(ang) * orbitDist;
                     ctx.save();
-                    ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
+                    ctx.translate(ax, ay);
+                    ctx.rotate(ang);
+                    ctx.fillStyle = state.spikeRain.phase === 'raining' ? '#fb7185' : '#38bdf8';
+                    ctx.shadowColor = state.spikeRain.phase === 'raining' ? '#fb7185' : '#38bdf8';
+                    ctx.shadowBlur = 10;
+                    ctx.font = 'bold 16px "Courier New", monospace';
+                    ctx.fillText('>', 0, 1);
+                    ctx.restore();
+                }
+
+                // Particles & popups in world space
+                for (const pt of state.particles) {
+                    const alpha = clamp(pt.life / pt.maxLife, 0, 1);
+                    ctx.save();
+                    ctx.globalAlpha = alpha;
                     ctx.fillStyle = pt.color;
                     ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
                     ctx.restore();
                 }
 
                 for (const pop of state.popups) {
+                    const alpha = clamp(pop.life / pop.maxLife, 0, 1);
                     ctx.save();
-                    ctx.globalAlpha = clamp(pop.life / pop.maxLife, 0, 1);
+                    ctx.globalAlpha = alpha;
                     ctx.fillStyle = pop.color;
                     ctx.font = 'bold 13px "Courier New", monospace';
                     ctx.fillText(pop.text, pop.x, pop.y);
@@ -3699,24 +3698,27 @@
 
                 ctx.restore();
 
+                // Screen-space wind & rain overlays
                 ctx.save();
-                const windMag = Math.hypot(atmo.windVx, atmo.windVy) || 1;
-                const wdx = atmo.windVx / windMag;
-                const wdy = atmo.windVy / windMag;
-
                 for (const wp of state.windParticles) {
-                    if (wp.isStreak) {
-                        ctx.globalAlpha = lerp(0.14, 0.28, atmo.depth);
-                        ctx.strokeStyle = atmo.windColor;
-                        ctx.lineWidth = 1.1;
+                    ctx.globalAlpha = 0.24;
+                    ctx.strokeStyle = wp.isStreak ? atmo.windColor : atmo.moteColor;
+                    ctx.lineWidth = wp.isStreak ? 1.2 : 2;
+                    ctx.beginPath();
+                    ctx.moveTo(wp.x, wp.y);
+                    ctx.lineTo(wp.x - atmo.windVx * 0.04, wp.y - atmo.windVy * 0.04);
+                    ctx.stroke();
+                }
+
+                if (state.rainDrops.length > 0) {
+                    ctx.globalAlpha = state.spikeRain && state.spikeRain.phase === 'raining' ? 0.55 : 0.34;
+                    ctx.strokeStyle = state.spikeRain && state.spikeRain.phase === 'raining' ? '#fb7185' : '#7dd3fc';
+                    ctx.lineWidth = 1.4;
+                    for (const drop of state.rainDrops) {
                         ctx.beginPath();
-                        ctx.moveTo(wp.x, wp.y);
-                        ctx.lineTo(wp.x - wdx * wp.len, wp.y - wdy * wp.len);
+                        ctx.moveTo(drop.x, drop.y);
+                        ctx.lineTo(drop.x - drop.len * 0.22, drop.y + drop.len);
                         ctx.stroke();
-                    } else {
-                        ctx.globalAlpha = lerp(0.24, 0.36, atmo.depth);
-                        ctx.fillStyle = atmo.moteColor;
-                        ctx.fillRect(wp.x - 1.5, wp.y - 1.5, 3, 3);
                     }
                 }
 
@@ -3732,101 +3734,21 @@
                     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
                 }
 
-                if (state.spikeRain && !state.inBasement) {
-                    const sr = state.spikeRain;
-                    ctx.fillStyle = sr.phase === 'active'
-                        ? 'rgba(136, 19, 55, 0.16)'
-                        : 'rgba(14, 116, 144, 0.14)';
+                if (state.isGreedRound && !state.inBasement) {
+                    const greedGrad = ctx.createRadialGradient(
+                        VIEW_W * 0.5, VIEW_H * 0.5, VIEW_W * 0.1,
+                        VIEW_W * 0.5, VIEW_H * 0.5, VIEW_W * 0.72
+                    );
+                    greedGrad.addColorStop(0, 'rgba(250, 204, 21, 0.07)');
+                    greedGrad.addColorStop(0.65, 'rgba(234, 179, 8, 0.16)');
+                    greedGrad.addColorStop(1, 'rgba(161, 98, 7, 0.28)');
+                    ctx.fillStyle = greedGrad;
+                    ctx.globalAlpha = 1;
                     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    for (const drop of state.rainDrops) {
-                        if (drop.isSpike) {
-                            ctx.fillStyle = '#fb7185';
-                            ctx.font = 'bold 15px "Courier New", monospace';
-                            ctx.fillText('v', drop.x, drop.y);
-                        } else {
-                            ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
-                            ctx.lineWidth = 1.2;
-                            ctx.beginPath();
-                            ctx.moveTo(drop.x, drop.y);
-                            ctx.lineTo(drop.x + 3, drop.y - drop.len);
-                            ctx.stroke();
-                        }
-                    }
-
-                    // Arrow pointing from player toward the nearest basement entrance
-                    if (state.basements.length > 0) {
-                        let nearest = state.basements[0];
-                        let bestDist = Math.hypot(nearest.x - state.player.x, nearest.y - state.player.y);
-                        for (let i = 1; i < state.basements.length; i++) {
-                            const cand = state.basements[i];
-                            const d = Math.hypot(cand.x - state.player.x, cand.y - state.player.y);
-                            if (d < bestDist) {
-                                bestDist = d;
-                                nearest = cand;
-                            }
-                        }
-
-                        const pScreenX = state.player.x - state.camera.x;
-                        const pScreenY = state.player.y - state.camera.y;
-                        const ang = Math.atan2(nearest.y - state.player.y, nearest.x - state.player.x);
-                        const orbitDist = 36 + Math.sin(performance.now() * 0.012) * 4;
-                        const ax = pScreenX + Math.cos(ang) * orbitDist;
-                        const ay = pScreenY + Math.sin(ang) * orbitDist;
-
-                        ctx.save();
-                        ctx.translate(ax, ay);
-                        ctx.rotate(ang);
-                        ctx.fillStyle = sr.phase === 'active' ? '#fb7185' : '#38bdf8';
-                        ctx.strokeStyle = '#0f172a';
-                        ctx.lineWidth = 1.5;
-                        ctx.beginPath();
-                        ctx.moveTo(11, 0);
-                        ctx.lineTo(-6, -6);
-                        ctx.lineTo(-3, 0);
-                        ctx.lineTo(-6, 6);
-                        ctx.closePath();
-                        ctx.fill();
-                        ctx.stroke();
-                        ctx.restore();
-
-                        ctx.fillStyle = sr.phase === 'active' ? '#fda4af' : '#7dd3fc';
-                        ctx.font = 'bold 11px "Courier New", monospace';
-                        ctx.fillText('BASEMENT', pScreenX, pScreenY - 46);
-                    }
                 }
                 ctx.restore();
-
-                if (state.mode === 'playing' && state.roundGraceTimer > 0) {
-                    const alpha = clamp(state.roundGraceTimer / 0.6, 0, 1);
-                    ctx.save();
-                    ctx.globalAlpha = alpha * 0.92;
-                    ctx.fillStyle = 'rgba(9, 14, 26, 0.82)';
-                    ctx.strokeStyle = 'rgba(34, 211, 238, 0.55)';
-                    ctx.lineWidth = 1;
-                    const boxW = 304;
-                    const boxH = 28;
-                    const boxX = (VIEW_W - boxW) / 2;
-                    const boxY = 12;
-                    ctx.fillRect(boxX, boxY, boxW, boxH);
-                    ctx.strokeRect(boxX, boxY, boxW, boxH);
-                    ctx.fillStyle = '#a5f3fc';
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.font = 'bold 12px "Courier New", monospace';
-                    const titlePrefix = state.inBasement ? 'BASEMENT VAULT' : `FLOOR ${state.floor}`;
-                    ctx.fillText(
-                        `${titlePrefix} — SCAN ARENA (${state.roundGraceTimer.toFixed(1)}s)`,
-                        VIEW_W / 2,
-                        boxY + boxH / 2 + 0.5
-                    );
-                    ctx.restore();
-                }
             }
 
-            let lastTime = 0;
             function gameLoop(timestamp) {
                 if (!lastTime) lastTime = timestamp;
                 const rawDt = (timestamp - lastTime) / 1000;
@@ -3839,6 +3761,9 @@
             }
 
             startRestartBtn.addEventListener('click', startNewRun);
+            pauseBtn.addEventListener('click', togglePauseGame);
+            resumeRunBtn.addEventListener('click', togglePauseGame);
+            pauseRestartBtn.addEventListener('click', startNewRun);
             nextFloorBtn.addEventListener('click', continueToNextFloor);
             audioToggleBtn.addEventListener('click', audioEngine.toggle);
 
@@ -3886,6 +3811,14 @@
             window.addEventListener('keydown', (e) => {
                 keys[e.code] = true;
 
+                if (e.code === 'Escape' || e.code === 'KeyP') {
+                    if (state.mode === 'playing' || state.mode === 'paused') {
+                        e.preventDefault();
+                        togglePauseGame();
+                        return;
+                    }
+                }
+
                 if (e.code === 'KeyF' || e.code === 'F11') {
                     e.preventDefault();
                     toggleFullscreen();
@@ -3917,14 +3850,21 @@
 
                 if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
                     e.preventDefault();
-                    if (state.mode === 'start') {
-                        startNewRun();
-                    } else if (state.mode === 'playing') {
+                    if (state.mode === 'playing') {
                         triggerDash();
+                    } else if (state.mode === 'start' || state.mode === 'gameover') {
+                        startNewRun();
                     }
-                } else if (e.code === 'KeyR' || (e.code === 'Enter' && state.mode !== 'playing' && state.mode !== 'shrine')) {
+                    return;
+                }
+
+                if (e.code === 'KeyR' || (e.code === 'Enter' && state.mode !== 'playing' && state.mode !== 'shrine')) {
                     e.preventDefault();
-                    startNewRun();
+                    if (state.mode === 'paused') {
+                        togglePauseGame();
+                    } else {
+                        startNewRun();
+                    }
                 } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
                     e.preventDefault();
                 }
