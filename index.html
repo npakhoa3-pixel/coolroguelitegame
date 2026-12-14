@@ -661,9 +661,63 @@
                 display: none;
             }
         }
+
+        .rotate-warning-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(5, 8, 15, 0.96);
+            backdrop-filter: blur(6px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+            gap: 14px;
+            color: var(--text-main);
+        }
+
+        .rotate-phone-icon {
+            font-size: 2.6rem;
+            color: var(--cyan);
+            text-shadow: 0 0 16px rgba(34, 211, 238, 0.75);
+            animation: phoneTiltHint 1.8s ease-in-out infinite;
+        }
+
+        @keyframes phoneTiltHint {
+            0%, 100% { transform: rotate(0deg); }
+            45%, 65% { transform: rotate(-90deg); }
+        }
+
+        .rotate-warning-title {
+            font-size: 1.25rem;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+            color: var(--cyan);
+        }
+
+        .rotate-warning-sub {
+            max-width: 300px;
+            font-size: 0.88rem;
+            line-height: 1.45;
+            color: var(--text-muted);
+        }
+
+        @media screen and (max-width: 768px) and (orientation: portrait) {
+            .rotate-warning-overlay {
+                display: flex;
+            }
+        }
     </style>
 </head>
 <body>
+    <div class="rotate-warning-overlay" id="rotateWarningOverlay" role="alert" aria-live="polite">
+        <div class="rotate-phone-icon" aria-hidden="true">[ &#9647; &#8634; ]</div>
+        <div class="rotate-warning-title">ROTATE YOUR PHONE</div>
+        <div class="rotate-warning-sub">Flip your device to <b>landscape mode</b> for a wider view and comfortable controls.</div>
+    </div>
+
     <main class="game-shell">
         <header class="hud-bar">
             <div class="hud-group">
