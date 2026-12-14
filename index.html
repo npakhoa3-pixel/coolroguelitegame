@@ -34,64 +34,41 @@
             background-color: var(--bg-void);
             color: var(--text-main);
             font-family: 'Courier New', Courier, 'Lucida Console', monospace;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 10px;
-            overflow-x: hidden;
+            width: 100vw;
+            height: 100vh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
         }
 
         .game-shell {
-            width: 100%;
-            max-width: 900px;
-            background: var(--bg-panel);
-            border: 1px solid var(--border-dim);
-            border-radius: 12px;
-            padding: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
-        }
-
-        .game-shell:fullscreen,
-        .game-shell:-webkit-full-screen {
-            max-width: none;
+            position: relative;
             width: 100vw;
             height: 100vh;
+            max-width: none;
+            background: var(--bg-arena);
+            border: none;
             border-radius: 0;
-            justify-content: center;
-            align-items: center;
-            padding: 16px;
-        }
-
-        .game-shell:fullscreen .hud-bar,
-        .game-shell:-webkit-full-screen .hud-bar,
-        .game-shell:fullscreen .curse-banner,
-        .game-shell:-webkit-full-screen .curse-banner,
-        .game-shell:fullscreen .legend-strip,
-        .game-shell:-webkit-full-screen .legend-strip {
-            width: 100%;
-            max-width: 1120px;
-        }
-
-        .game-shell:fullscreen .canvas-viewport,
-        .game-shell:-webkit-full-screen .canvas-viewport {
-            width: auto;
-            height: 100%;
-            max-width: 100%;
-            max-height: calc(100vh - 125px);
-            aspect-ratio: 22 / 14;
-            margin: 0 auto;
+            padding: 0;
+            display: block;
+            overflow: hidden;
         }
 
         .hud-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 7;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
             gap: 10px;
+            padding: 8px 16px;
+            background: rgba(5, 8, 15, 0.25);
+            backdrop-filter: blur(2px);
+            border-bottom: 1px solid rgba(148, 163, 184, 0.16);
         }
 
         .hud-group {
@@ -100,10 +77,17 @@
             align-items: center;
             gap: 14px;
             font-size: 0.92rem;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+        }
+
+        .hud-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
         .hud-label {
-            color: var(--text-muted);
+            color: #cbd5e1;
             font-size: 0.78rem;
             margin-right: 3px;
         }
@@ -124,10 +108,86 @@
         .val-gold { color: var(--gold); font-weight: bold; }
 
         .dash-meter-wrap {
+            position: absolute;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 7;
             display: flex;
             align-items: center;
+            gap: 10px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(5, 8, 15, 0.32);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            backdrop-filter: blur(2px);
+            font-size: 0.8rem;
+            pointer-events: none;
+        }
+
+        .dash-track {
+            width: 160px;
+            height: 8px;
+            background: rgba(30, 41, 59, 0.65);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .dash-fill {
+            height: 100%;
+            width: 100%;
+            background: var(--cyan);
+            box-shadow: 0 0 8px rgba(34, 211, 238, 0.8);
+            transition: width 0.08s linear;
+        }
+
+        .dash-fill.cooling {
+            background: #64748b;
+            box-shadow: none;
+        }
+
+        .audio-btn {
+            padding: 5px 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            background: rgba(19, 28, 49, 0.45);
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 0.76rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+
+        .audio-btn:hover {
+            border-color: var(--cyan);
+            background: rgba(19, 28, 49, 0.75);
+        }
+
+        .audio-btn.muted {
+            color: var(--text-muted);
+            border-color: rgba(148, 163, 184, 0.2);
+            background: rgba(11, 16, 27, 0.35);
+        }
+
+        .curse-banner {
+            position: absolute;
+            top: 44px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 7;
+            width: min(92vw, 760px);
+            display: none;
+            align-items: center;
+            justify-content: space-between;
             gap: 8px;
-            font-size: 0.82rem;
+            padding: 6px 12px;
+            background: rgba(127, 29, 29, 0.42);
+            border: 1px solid rgba(244, 63, 94, 0.55);
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: #fecdd3;
+            backdrop-filter: blur(2px);
         }
 
         .dash-track {
@@ -199,13 +259,183 @@
             color: #ffe4e6;
         }
 
+        .stalker-side-hud {
+            position: absolute;
+            top: 50%;
+            left: 18px;
+            transform: translateY(-50%);
+            z-index: 6;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 4px;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            pointer-events: none;
+            text-align: center;
+        }
+
+        .stalker-side-hud.active {
+            display: flex;
+        }
+
+        .stalker-ring-wrap {
+            position: relative;
+            width: 58px;
+            height: 58px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stalker-ring-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .stalker-ring-track {
+            fill: none;
+            stroke: rgba(148, 163, 184, 0.22);
+            stroke-width: 3.5;
+        }
+
+        .stalker-ring-progress {
+            fill: none;
+            stroke: #facc15;
+            stroke-width: 3.5;
+            stroke-linecap: round;
+            filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.75));
+        }
+
+        .stalker-side-hud.urgent .stalker-ring-progress {
+            stroke: #fb7185;
+            filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.85));
+        }
+
+        .stalker-glyph-box {
+            position: relative;
+            z-index: 1;
+            width: auto;
+            height: auto;
+            background: none;
+            border: none;
+            color: #facc15;
+            font-weight: bold;
+            font-size: 1.35rem;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-shadow: 0 0 12px rgba(250, 204, 21, 0.85);
+        }
+
+        .stalker-side-hud.urgent .stalker-glyph-box {
+            color: #fb7185;
+            text-shadow: 0 0 12px rgba(244, 63, 94, 0.9);
+        }
+
+        .stalker-hud-meta {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1px;
+            text-align: center;
+            font-size: 0.72rem;
+            line-height: 1.2;
+        }
+
+        .stalker-hud-title {
+            display: none;
+        }
+
+        .stalker-hud-timer {
+            color: #fef08a;
+            font-weight: bold;
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+        }
+
+        .stalker-side-hud.urgent .stalker-hud-timer {
+            color: #fda4af;
+        }
+
+        .stalker-hud-sub {
+            display: none;
+        }
+
+        .stalker-side-hud.active {
+            display: flex;
+        }
+
+        .stalker-side-hud.urgent {
+            border-color: rgba(244, 63, 94, 0.95);
+            box-shadow: 0 0 18px rgba(244, 63, 94, 0.4);
+        }
+
+        .stalker-glyph-box {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            background: rgba(250, 204, 21, 0.14);
+            border: 1px solid rgba(250, 204, 21, 0.55);
+            color: #facc15;
+            font-weight: bold;
+            font-size: 1.15rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-shadow: 0 0 10px rgba(250, 204, 21, 0.75);
+        }
+
+        .stalker-side-hud.urgent .stalker-glyph-box {
+            background: rgba(244, 63, 94, 0.18);
+            border-color: rgba(244, 63, 94, 0.8);
+            color: #fb7185;
+            text-shadow: 0 0 10px rgba(244, 63, 94, 0.85);
+        }
+
+        .stalker-hud-meta {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            text-align: center;
+            font-size: 0.74rem;
+            line-height: 1.25;
+        }
+
+        .stalker-hud-title {
+            font-weight: bold;
+            color: #fef08a;
+            letter-spacing: 0.5px;
+        }
+
+        .stalker-side-hud.urgent .stalker-hud-title {
+            color: #fda4af;
+        }
+
+        .stalker-hud-timer {
+            color: #e2e8f0;
+            font-weight: bold;
+        }
+
+        .stalker-hud-sub {
+            color: var(--text-muted);
+            font-size: 0.7rem;
+        }
+
         .canvas-viewport {
             position: relative;
             width: 100%;
-            aspect-ratio: 22 / 14;
+            height: 100%;
             background: var(--bg-arena);
-            border: 1px solid var(--border-dim);
-            border-radius: 8px;
+            border: none;
+            border-radius: 0;
             overflow: hidden;
         }
 
@@ -363,16 +593,24 @@
         }
 
         .legend-strip {
+            display: none;
+        }
+
+        .touch-controls {
+            position: absolute;
+            bottom: 14px;
+            left: 16px;
+            right: 16px;
+            z-index: 7;
             display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 12px;
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            padding: 6px 10px;
-            background: #0a0f1c;
-            border: 1px solid var(--border-dim);
-            border-radius: 8px;
+            align-items: center;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+
+        .joystick-zone,
+        .touch-dash-btn {
+            pointer-events: auto;
         }
 
         .touch-controls {
@@ -434,10 +672,7 @@
                 <div><span class="hud-label">GOLD</span><span class="val-gold" id="hudGold">0</span> <span class="hud-label">(x<span id="hudMult">1.00</span>)</span></div>
                 <div><span class="hud-label">SCORE</span><span class="val-cyan" id="hudScore">0</span> <span class="hud-label">(BEST <span id="hudBest">0</span>)</span></div>
             </div>
-            <div class="dash-meter-wrap">
-                <span class="hud-label">DASH</span>
-                <div class="dash-track"><div class="dash-fill" id="dashFill"></div></div>
-                <span class="val-cyan" id="dashStatusText">READY</span>
+            <div class="hud-actions">
                 <button class="audio-btn" id="audioToggleBtn" type="button" aria-label="Toggle Audio">BGM: ON</button>
                 <button class="audio-btn" id="fullscreenBtn" type="button" aria-label="Toggle Fullscreen">FULLSCREEN</button>
             </div>
@@ -450,6 +685,27 @@
 
         <section class="canvas-viewport" id="canvasViewport">
             <canvas id="arenaCanvas"></canvas>
+
+            <div class="dash-meter-wrap">
+                <span class="hud-label">DASH</span>
+                <div class="dash-track"><div class="dash-fill" id="dashFill"></div></div>
+                <span class="val-cyan" id="dashStatusText">READY</span>
+            </div>
+
+            <aside class="stalker-side-hud" id="stalkerSideHud" aria-live="polite">
+                <div class="stalker-ring-wrap">
+                    <svg class="stalker-ring-svg" viewBox="0 0 58 58" aria-hidden="true">
+                        <circle class="stalker-ring-track" cx="29" cy="29" r="24"></circle>
+                        <circle class="stalker-ring-progress" id="stalkerRingCircle" cx="29" cy="29" r="24"></circle>
+                    </svg>
+                    <div class="stalker-glyph-box" id="stalkerHudGlyph">W</div>
+                </div>
+                <div class="stalker-hud-meta">
+                    <div class="stalker-hud-title">CLOCKWORK STALKER</div>
+                    <div class="stalker-hud-timer" id="stalkerHudTimer">3.0s</div>
+                    <div class="stalker-hud-sub">Freeze to vanish</div>
+                </div>
+            </aside>
 
             <!-- Start & Game Over Modal -->
             <div class="overlay-modal active" id="runModal">
@@ -484,6 +740,7 @@
             <span><b style="color:#fb923c">B</b> Brute</span>
             <span><b style="color:#c084fc">w</b> Warlock</span>
             <span><b style="color:#67e8f9">p</b> Phantom</span>
+            <span><b style="color:#facc15">W</b> Warden</span>
         </div>
 
         <div class="touch-controls">
@@ -499,8 +756,8 @@
             const DEFAULT_COLS = 22;
             const DEFAULT_ROWS = 14;
             const TILE = 40;
-            const VIEW_W = DEFAULT_COLS * TILE;
-            const VIEW_H = DEFAULT_ROWS * TILE;
+            let VIEW_W = DEFAULT_COLS * TILE;
+            let VIEW_H = DEFAULT_ROWS * TILE;
 
             const STORAGE_BEST_SCORE = 'rt_ascii_rl_best_score_v2';
             const STORAGE_BEST_FLOOR = 'rt_ascii_rl_best_floor_v2';
@@ -634,6 +891,15 @@
             const curseBanner = document.getElementById('curseBanner');
             const curseBannerText = document.getElementById('curseBannerText');
             const curseBannerTag = document.getElementById('curseBannerTag');
+            const stalkerSideHud = document.getElementById('stalkerSideHud');
+            const stalkerHudTimer = document.getElementById('stalkerHudTimer');
+            const stalkerRingCircle = document.getElementById('stalkerRingCircle');
+            const STALKER_RING_RADIUS = 24;
+            const STALKER_RING_CIRCUMFERENCE = 2 * Math.PI * STALKER_RING_RADIUS;
+            if (stalkerRingCircle) {
+                stalkerRingCircle.style.strokeDasharray = `${STALKER_RING_CIRCUMFERENCE.toFixed(2)}`;
+                stalkerRingCircle.style.strokeDashoffset = '0';
+            }
             const audioToggleBtn = document.getElementById('audioToggleBtn');
             const fullscreenBtn = document.getElementById('fullscreenBtn');
             const gameShell = document.querySelector('.game-shell');
@@ -687,6 +953,11 @@
                 particles: [],
                 popups: [],
                 ghosts: [],
+                stalker: null,
+                stalkerSpawnTimer: 6.5,
+                spikeRain: null,
+                spikeRainSpawnTimer: 10.0,
+                rainDrops: [],
                 shakeTime: 0,
                 shakeMagnitude: 0,
                 floorElapsed: 0,
@@ -885,6 +1156,12 @@
                         playTone(440, 0.1, 'triangle', 0.2, masterGain);
                         setTimeout(() => playTone(554.37, 0.1, 'triangle', 0.2, masterGain), 70);
                         setTimeout(() => playTone(659.25, 0.18, 'triangle', 0.22, masterGain), 140);
+                    },
+                    sfxClockTick: (urgent = false) => {
+                        playTone(urgent ? 1320 : 980, 0.045, 'square', urgent ? 0.18 : 0.12, masterGain, urgent ? 880 : 720);
+                        setTimeout(() => {
+                            playTone(urgent ? 1120 : 780, 0.035, 'triangle', 0.08, masterGain);
+                        }, 55);
                     }
                 };
             })();
@@ -1011,9 +1288,36 @@
 
             function resizeCanvas() {
                 const dpr = Math.min(window.devicePixelRatio || 1, 2);
-                canvas.width = Math.round(VIEW_W * dpr);
-                canvas.height = Math.round(VIEW_H * dpr);
-                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                const rect = canvas.getBoundingClientRect();
+                const displayW = Math.max(320, Math.round(rect.width || window.innerWidth));
+                const displayH = Math.max(240, Math.round(rect.height || window.innerHeight));
+                const targetAspect = displayW / displayH;
+
+                VIEW_H = DEFAULT_ROWS * TILE;
+                VIEW_W = Math.max(480, Math.round(VIEW_H * targetAspect));
+
+                canvas.width = Math.round(displayW * dpr);
+                canvas.height = Math.round(displayH * dpr);
+                const scaleX = (displayW * dpr) / VIEW_W;
+                const scaleY = (displayH * dpr) / VIEW_H;
+                ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+                syncCamera(true);
+            }
+
+            function getEffectiveGoldMult() {
+                const greedBonus = state.activeCurse && state.activeCurse.id === 'cursed_greed' ? 0.25 : 0;
+                const shacklesBonus = state.activeCurse && state.activeCurse.id === 'gc_iron_shackles' ? 0.40 : 0;
+                const greedRoundBonus = (state.isGreedRound && !state.inBasement) ? 0.35 : 0;
+                const statueGreed = state.statueGreedMult || 0;
+                return Number((state.coinMult + greedBonus + shacklesBonus + greedRoundBonus + statueGreed).toFixed(2));
+            }
+
+            function clearRoundTempHp() {
+                if (state.roundTempHpBonus > 0) {
+                    state.player.maxHp = Math.max(1, state.player.maxHp - state.roundTempHpBonus);
+                    state.player.hp = Math.min(state.player.hp, state.player.maxHp);
+                    state.roundTempHpBonus = 0;
+                }
             }
 
             function getFloorDimensions(floor) {
@@ -1027,48 +1331,22 @@
             }
 
             function buildIrregularShapeMask(cols, rows, floor) {
-                const mask = Array.from({ length: rows }, () => Array(cols).fill(false));
+                const grid = Array.from({ length: rows }, () => Array(cols).fill(' '));
                 const centerC = cols / 2;
                 const centerR = rows / 2;
-                const baseRx = cols * 0.36;
-                const baseRy = rows * 0.35;
-                const phaseA = Math.random() * Math.PI * 2;
-                const phaseB = Math.random() * Math.PI * 2;
+                const rx = cols * 0.44;
+                const ry = rows * 0.43;
+                const angleSeed = Math.random() * Math.PI * 2;
+                const lobeFreq = randInt(2, 5);
+                const waveDepth = Math.min(0.24, 0.12 + floor * 0.014);
 
                 for (let r = 1; r < rows - 1; r++) {
                     for (let c = 1; c < cols - 1; c++) {
-                        const dx = (c + 0.5 - centerC) / baseRx;
-                        const dy = (r + 0.5 - centerR) / baseRy;
-                        const angle = Math.atan2(dy, dx);
-                        const lobeMod =
-                            1 +
-                            0.22 * Math.sin(angle * 3 + phaseA) +
-                            0.14 * Math.cos(angle * 5 - phaseB);
-                        const dist = Math.hypot(dx, dy);
-                        if (dist <= lobeMod) {
-                            mask[r][c] = true;
-                        }
-                    }
-                }
-
-                const pockets = 2 + Math.min(4, Math.floor(floor * 0.5));
-                for (let p = 0; p < pockets; p++) {
-                    const pc = randInt(3, Math.max(4, cols - 4));
-                    const pr = randInt(2, Math.max(3, rows - 3));
-                    const rad = randInt(2, 3);
-                    for (let r = Math.max(1, pr - rad); r <= Math.min(rows - 2, pr + rad); r++) {
-                        for (let c = Math.max(1, pc - rad); c <= Math.min(cols - 2, pc + rad); c++) {
-                            if (Math.hypot(c - pc, r - pr) <= rad + 0.25) {
-                                mask[r][c] = true;
-                            }
-                        }
-                    }
-                }
-
-                const grid = Array.from({ length: rows }, () => Array(cols).fill(' '));
-                for (let r = 0; r < rows; r++) {
-                    for (let c = 0; c < cols; c++) {
-                        if (mask[r][c]) {
+                        const dx = (c + 0.5 - centerC) / rx;
+                        const dy = (r + 0.5 - centerR) / ry;
+                        const ang = Math.atan2(dy, dx);
+                        const lobe = 1 + waveDepth * Math.sin(ang * lobeFreq + angleSeed) + 0.08 * Math.cos(ang * 3 - angleSeed);
+                        if (Math.hypot(dx, dy) <= lobe) {
                             grid[r][c] = '.';
                         }
                     }
@@ -1077,33 +1355,69 @@
                 for (let r = 0; r < rows; r++) {
                     for (let c = 0; c < cols; c++) {
                         if (grid[r][c] !== ' ') continue;
-                        let touchesFloor = false;
+                        let nearFloor = false;
                         for (let dr = -1; dr <= 1; dr++) {
                             for (let dc = -1; dc <= 1; dc++) {
                                 const nr = r + dr;
                                 const nc = c + dc;
                                 if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc] === '.') {
-                                    touchesFloor = true;
+                                    nearFloor = true;
                                     break;
                                 }
                             }
-                            if (touchesFloor) break;
+                            if (nearFloor) break;
                         }
-                        if (touchesFloor) {
-                            grid[r][c] = '#';
-                        }
+                        if (nearFloor) grid[r][c] = '#';
                     }
                 }
-
                 return grid;
             }
 
-            // Carves clustered patches of slippery ice floor tiles starting on Floor 3 and scaling up on later floors
+            function isArenaConnected(grid, startC, startR, targetC, targetR) {
+                const rows = grid.length;
+                const cols = grid[0].length;
+                if (grid[startR]?.[startC] !== '.' || grid[targetR]?.[targetC] !== '.') return false;
+
+                const visited = Array.from({ length: rows }, () => Array(cols).fill(false));
+                const queue = [{ c: startC, r: startR }];
+                visited[startR][startC] = true;
+                const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+                while (queue.length > 0) {
+                    const curr = queue.shift();
+                    if (curr.c === targetC && curr.r === targetR) return true;
+                    for (const [dc, dr] of dirs) {
+                        const nc = curr.c + dc;
+                        const nr = curr.r + dr;
+                        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && !visited[nr][nc] && grid[nr][nc] === '.') {
+                            visited[nr][nc] = true;
+                            queue.push({ c: nc, r: nr });
+                        }
+                    }
+                }
+                return false;
+            }
+
+            function isLayoutUnsoftlocked(grid, playerX, playerY, exitX, exitY, coins) {
+                const startC = clamp(Math.floor(playerX / TILE), 0, state.cols - 1);
+                const startR = clamp(Math.floor(playerY / TILE), 0, state.rows - 1);
+                const exitC = clamp(Math.floor(exitX / TILE), 0, state.cols - 1);
+                const exitR = clamp(Math.floor(exitY / TILE), 0, state.rows - 1);
+                if (!isArenaConnected(grid, startC, startR, exitC, exitR)) return false;
+
+                for (const coin of coins) {
+                    const cc = clamp(Math.floor(coin.x / TILE), 0, state.cols - 1);
+                    const cr = clamp(Math.floor(coin.y / TILE), 0, state.rows - 1);
+                    if (!isArenaConnected(grid, startC, startR, cc, cr)) return false;
+                }
+                return true;
+            }
+
             function carveIcePatches(grid, floor) {
                 const rows = grid.length;
                 const cols = grid[0].length;
                 const iceGrid = Array.from({ length: rows }, () => Array(cols).fill(false));
-                if (floor < 3 && !state.inBasement) return iceGrid;
+                if (floor < 3) return iceGrid;
 
                 const floorCells = [];
                 for (let r = 1; r < rows - 1; r++) {
@@ -1113,19 +1427,14 @@
                 }
                 if (floorCells.length === 0) return iceGrid;
 
-                const depth = Math.max(0, floor - 3);
-                const patchCount = state.inBasement
-                    ? 2
-                    : Math.min(7, 2 + Math.floor(depth * 0.55));
-                const targetPatchSize = state.inBasement
-                    ? randInt(4, 6)
-                    : Math.min(12, 4 + Math.floor(depth * 0.7));
+                const depth = floor - 3;
+                const patchCount = Math.min(7, 2 + Math.floor(depth * 0.55));
+                const targetPatchSize = Math.min(18, 6 + Math.floor(depth * 1.1));
                 const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
                 for (let p = 0; p < patchCount; p++) {
                     const seed = floorCells[randInt(0, floorCells.length - 1)];
                     if (iceGrid[seed.r][seed.c]) continue;
-
                     const patch = [{ r: seed.r, c: seed.c }];
                     iceGrid[seed.r][seed.c] = true;
 
@@ -1136,19 +1445,12 @@
                         const d = dirs[randInt(0, dirs.length - 1)];
                         const nr = base.r + d[0];
                         const nc = base.c + d[1];
-                        if (
-                            nr > 0 && nr < rows - 1 &&
-                            nc > 0 && nc < cols - 1 &&
-                            grid[nr][nc] === '.' &&
-                            !iceGrid[nr][nc] &&
-                            Math.random() < 0.78
-                        ) {
+                        if (nr > 0 && nr < rows - 1 && nc > 0 && nc < cols - 1 && grid[nr][nc] === '.' && !iceGrid[nr][nc]) {
                             iceGrid[nr][nc] = true;
                             patch.push({ r: nr, c: nc });
                         }
                     }
                 }
-
                 return iceGrid;
             }
 
@@ -1169,7 +1471,6 @@
                 return false;
             }
 
-            // Carves clustered void pit patches starting at Floor 10, rarer and slower scaling than ice tiles
             function carveVoidPits(grid, iceGrid, floor, startTile, exitTile) {
                 const rows = grid.length;
                 const cols = grid[0].length;
@@ -1196,7 +1497,6 @@
                 for (let p = 0; p < patchCount; p++) {
                     const seed = floorCells[randInt(0, floorCells.length - 1)];
                     if (voidGrid[seed.r][seed.c]) continue;
-
                     const patch = [{ r: seed.r, c: seed.c }];
                     voidGrid[seed.r][seed.c] = true;
 
@@ -1231,7 +1531,6 @@
                         }
                     }
                 }
-
                 return voidGrid;
             }
 
@@ -1240,6 +1539,7 @@
                 const col = clamp(Math.floor(x / TILE), 0, state.cols - 1);
                 const row = clamp(Math.floor(y / TILE), 0, state.rows - 1);
                 if (!state.voidGrid[row] || !state.voidGrid[row][col] || state.grid[row][col] !== '.') return false;
+
                 const cx = (col + 0.5) * TILE;
                 const cy = (row + 0.5) * TILE;
                 return Math.abs(x - cx) <= TILE * 0.36 && Math.abs(y - cy) <= TILE * 0.36;
@@ -1254,6 +1554,7 @@
                 spawnParticles(x, y, '#a855f7', 22, 160);
                 spawnPopup(x, y - 14, 'FELL INTO VOID!', '#c084fc');
                 audioEngine.sfxHit();
+                state.stalker = null;
                 state.mode = 'gameover';
                 audioEngine.syncBgmForMode();
                 saveRecords();
@@ -1265,66 +1566,6 @@
                 runModal.classList.add('active');
             }
 
-            function isArenaConnected(grid, startCol, startRow, targetCol, targetRow) {
-                const numRows = grid.length;
-                const numCols = grid[0].length;
-                const visited = Array.from({ length: numRows }, () => Array(numCols).fill(false));
-                const queue = [[startCol, startRow]];
-                visited[startRow][startCol] = true;
-                const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-                while (queue.length > 0) {
-                    const [c, r] = queue.shift();
-                    if (c === targetCol && r === targetRow) return true;
-                    for (const [dc, dr] of dirs) {
-                        const nc = c + dc;
-                        const nr = r + dr;
-                        if (nc >= 0 && nc < numCols && nr >= 0 && nr < numRows && !visited[nr][nc] && grid[nr][nc] === '.') {
-                            visited[nr][nc] = true;
-                            queue.push([nc, nr]);
-                        }
-                    }
-                }
-                return false;
-            }
-
-            function isLayoutUnsoftlocked(grid, px, py, ex, ey, coins) {
-                const numCols = grid[0].length;
-                const numRows = grid.length;
-                const pCol = clamp(Math.floor(px / TILE), 0, numCols - 1);
-                const pRow = clamp(Math.floor(py / TILE), 0, numRows - 1);
-                const eCol = clamp(Math.floor(ex / TILE), 0, numCols - 1);
-                const eRow = clamp(Math.floor(ey / TILE), 0, numRows - 1);
-
-                if (grid[pRow][pCol] !== '.' || grid[eRow][eCol] !== '.') return false;
-                if (!isArenaConnected(grid, pCol, pRow, eCol, eRow)) return false;
-
-                for (const c of coins) {
-                    const cCol = clamp(Math.floor(c.x / TILE), 0, numCols - 1);
-                    const cRow = clamp(Math.floor(c.y / TILE), 0, numRows - 1);
-                    if (grid[cRow][cCol] === '.' && !isArenaConnected(grid, pCol, pRow, cCol, cRow)) {
-                        return false;
-                    }
-                }
-                return true;
-            }
-
-            function getEffectiveGoldMult() {
-                const greedBonus = state.activeCurse && state.activeCurse.id === 'cursed_greed' ? 0.25 : 0;
-                const shacklesBonus = state.activeCurse && state.activeCurse.id === 'gc_iron_shackles' ? 0.40 : 0;
-                const greedRoundBonus = (state.isGreedRound && !state.inBasement) ? 0.35 : 0;
-                const statueGreed = state.statueGreedMult || 0;
-                return Number((state.coinMult + greedBonus + shacklesBonus + greedRoundBonus + statueGreed).toFixed(2));
-            }
-
-            function clearRoundTempHp() {
-                if (state.roundTempHpBonus > 0) {
-                    state.player.maxHp = Math.max(1, state.player.maxHp - state.roundTempHpBonus);
-                    state.player.hp = Math.min(state.player.hp, state.player.maxHp);
-                    state.roundTempHpBonus = 0;
-                }
-            }
-
-            // Spawns random interactive statues ('S') starting at Floor 5, scaling in count on higher floors
             function spawnFloorStatues(openSpots) {
                 state.statues = [];
                 if (state.inBasement || state.floor < 5 || openSpots.length === 0) return;
@@ -1335,7 +1576,6 @@
                     Math.min(5, 1 + Math.floor(depthBeyondFive * 0.65) + (Math.random() < 0.4 ? 1 : 0))
                 );
                 const statueTypes = ['protection', 'greed', 'expansion'];
-
                 for (let i = 0; i < desiredCount; i++) {
                     const spot = openSpots.pop();
                     if (!spot) break;
@@ -1351,7 +1591,6 @@
                 }
             }
 
-            // Temporarily expands the playable map with a distinct floor tint, extra coins, and timed collapse
             function activateExpansionStatue(statue) {
                 const padC = 3;
                 const padR = 2;
@@ -1367,26 +1606,32 @@
 
                 for (let r = 0; r < oldRows; r++) {
                     for (let c = 0; c < oldCols; c++) {
-                        const cell = state.grid[r][c];
-                        if (cell === '#') {
-                            let touchesVoid = false;
-                            for (let dr = -1; dr <= 1; dr++) {
-                                for (let dc = -1; dc <= 1; dc++) {
-                                    const nr = r + dr;
-                                    const nc = c + dc;
-                                    if (nr < 0 || nr >= oldRows || nc < 0 || nc >= oldCols || state.grid[nr][nc] === ' ') {
-                                        touchesVoid = true;
-                                        break;
-                                    }
-                                }
-                                if (touchesVoid) break;
-                            }
-                            nextGrid[r + padR][c + padC] = touchesVoid ? '.' : '#';
-                        } else {
-                            nextGrid[r + padR][c + padC] = cell;
-                        }
+                        nextGrid[r + padR][c + padC] = state.grid[r][c];
                         nextIceGrid[r + padR][c + padC] = Boolean(state.iceGrid[r] && state.iceGrid[r][c]);
                         nextVoidGrid[r + padR][c + padC] = Boolean(state.voidGrid[r] && state.voidGrid[r][c]);
+                    }
+                }
+
+                // Open the outer border walls of the old arena while keeping interior pillars intact
+                for (let r = 0; r < oldRows; r++) {
+                    for (let c = 0; c < oldCols; c++) {
+                        if (state.grid[r][c] !== '#') continue;
+                        let touchesVoid = false;
+                        for (let dr = -1; dr <= 1; dr++) {
+                            for (let dc = -1; dc <= 1; dc++) {
+                                const nr = r + dr;
+                                const nc = c + dc;
+                                if (nr < 0 || nr >= oldRows || nc < 0 || nc >= oldCols || state.grid[nr][nc] === ' ') {
+                                    touchesVoid = true;
+                                    break;
+                                }
+                            }
+                            if (touchesVoid) break;
+                        }
+                        if (touchesVoid) {
+                            nextGrid[r + padR][c + padC] = '.';
+                            nextExpandedGrid[r + padR][c + padC] = true;
+                        }
                     }
                 }
 
@@ -1503,38 +1748,29 @@
                     [expandedSpots[i], expandedSpots[j]] = [expandedSpots[j], expandedSpots[i]];
                 }
 
-                const extraPillars = Math.min(Math.floor(expandedSpots.length * 0.16), 3 + Math.floor(state.floor * 0.4));
-                for (let p = 0; p < extraPillars && expandedSpots.length > 3; p++) {
-                    const spot = expandedSpots.pop();
-                    state.grid[spot.r][spot.c] = '#';
-                    if (!isLayoutUnsoftlocked(state.grid, state.player.x, state.player.y, state.exit.x, state.exit.y, state.coins)) {
-                        state.grid[spot.r][spot.c] = '.';
+                // Spawn random obstacles (# blocks and ^ spikes) inside the newly expanded area
+                const obstacleBudget = Math.min(Math.floor(expandedSpots.length * 0.22), 7);
+                for (let i = 0; i < obstacleBudget && expandedSpots.length > 0; i++) {
+                    const obSpot = expandedSpots.pop();
+                    if (Math.random() < 0.62) {
+                        state.grid[obSpot.r][obSpot.c] = '#';
+                    } else {
+                        state.hazards.push({
+                            col: obSpot.c,
+                            row: obSpot.r,
+                            x: obSpot.x,
+                            y: obSpot.y,
+                            radius: 10,
+                            active: true,
+                            cycleTimer: 0.7 + Math.random() * 0.6
+                        });
                     }
-                }
-
-                const extraSpikes = Math.min(Math.floor(expandedSpots.length * 0.12), 2 + Math.floor(state.floor * 0.25));
-                for (let s = 0; s < extraSpikes && expandedSpots.length > 2; s++) {
-                    const spot = expandedSpots.pop();
-                    state.hazards.push({
-                        col: spot.c,
-                        row: spot.r,
-                        x: spot.x,
-                        y: spot.y,
-                        radius: 10,
-                        active: true,
-                        cycleTimer: 0.7 + Math.random() * 0.6
-                    });
                 }
 
                 const bonusCoins = Math.min(expandedSpots.length, 5);
                 for (let i = 0; i < bonusCoins; i++) {
                     const sp = expandedSpots.pop();
-                    state.coins.push({
-                        x: sp.x,
-                        y: sp.y,
-                        radius: 8,
-                        bobPhase: Math.random() * Math.PI * 2
-                    });
+                    state.coins.push({ x: sp.x, y: sp.y, radius: 8, bobPhase: Math.random() * Math.PI * 2 });
                 }
 
                 state.expansionMaxTimer = 9.0;
@@ -1973,6 +2209,11 @@
                 state.floorElapsed = 0;
                 state.roundGraceTimer = 2.4;
                 state.obstacleSpawnTimer = 3.2;
+                state.stalker = null;
+                state.stalkerSpawnTimer = state.floor >= 5 ? randInt(4, 7) : 999;
+                state.spikeRain = null;
+                state.spikeRainSpawnTimer = state.floor >= 7 ? randInt(6, 10) : 999;
+                state.rainDrops = [];
                 state.hazards = [];
                 state.basements = [];
                 initWindParticles();
@@ -2214,9 +2455,14 @@
                 const p = state.player;
                 let heartsHtml = '';
                 for (let i = 0; i < p.maxHp; i++) {
-                    heartsHtml += i < p.hp
-                        ? '<span class="heart-on">♥</span>'
-                        : '<span class="heart-off">♥</span>';
+                    const rem = p.hp - i;
+                    if (rem >= 1) {
+                        heartsHtml += '<span class="heart-on">♥</span>';
+                    } else if (rem > 0) {
+                        heartsHtml += '<span class="heart-on" style="opacity:0.55;">♥</span>';
+                    } else {
+                        heartsHtml += '<span class="heart-off">♥</span>';
+                    }
                 }
                 if (hudHearts) hudHearts.innerHTML = heartsHtml;
                 if (hudFloor) hudFloor.textContent = state.floor;
@@ -2227,48 +2473,57 @@
                 if (hudScore) hudScore.textContent = state.score;
                 if (hudBest) hudBest.textContent = state.bestScore;
 
-                const ratio = clamp(1 - (p.dashCooldown / Math.max(0.01, p.dashCooldownMax)), 0, 1);
-                if (dashFill) {
-                    dashFill.style.width = `${(ratio * 100).toFixed(1)}%`;
-                    dashFill.classList.toggle('cooling', p.dashCooldown > 0);
+                const cdMax = getEffectiveDashCooldownMax();
+                if (dashFill && dashStatusText) {
+                    if (p.dashTimer > 0) {
+                        dashFill.style.width = '100%';
+                        dashFill.classList.remove('cooling');
+                        dashStatusText.textContent = 'DASHING';
+                    } else if (p.dashCooldown > 0) {
+                        const pct = clamp((1 - p.dashCooldown / cdMax) * 100, 0, 100);
+                        dashFill.style.width = `${pct.toFixed(1)}%`;
+                        dashFill.classList.add('cooling');
+                        dashStatusText.textContent = `${p.dashCooldown.toFixed(1)}s`;
+                    } else {
+                        dashFill.style.width = '100%';
+                        dashFill.classList.remove('cooling');
+                        dashStatusText.textContent = 'READY';
+                    }
                 }
-                if (dashStatusText) {
-                    dashStatusText.textContent = p.dashCooldown > 0 ? `${p.dashCooldown.toFixed(1)}s` : 'READY';
+
+                if (stalkerSideHud && stalkerHudTimer) {
+                    if (state.mode === 'playing' && state.stalker) {
+                        const maxT = Math.max(0.01, state.stalker.maxTimer || 3.0);
+                        const ratio = clamp(state.stalker.timer / maxT, 0, 1);
+                        stalkerSideHud.classList.add('active');
+                        stalkerSideHud.classList.toggle('urgent', state.stalker.timer <= 1.0);
+                        stalkerHudTimer.textContent = `${state.stalker.timer.toFixed(1)}s`;
+                        if (stalkerRingCircle) {
+                            const offset = STALKER_RING_CIRCUMFERENCE * (1 - ratio);
+                            stalkerRingCircle.style.strokeDashoffset = offset.toFixed(2);
+                        }
+                    } else {
+                        stalkerSideHud.classList.remove('active', 'urgent');
+                        if (stalkerRingCircle) {
+                            stalkerRingCircle.style.strokeDashoffset = '0';
+                        }
+                    }
                 }
             }
 
-            function getUpgradeCost(upg) {
-                const lv = state.upgradeLevels[upg.id] || 0;
-                return upg.baseCost + lv * upg.costStep;
+            function getPlatingHitBonus() {
+                const lv = clamp(state.upgradeLevels.plating || 0, 0, PLATING_MAX_LV);
+                return PLATING_HIT_BONUS_TABLE[lv] || 0;
             }
 
-            function applyUpgrade(upgradeId) {
-                const upg = UPGRADE_POOL.find(u => u.id === upgradeId);
-                if (!upg) return;
-                const currentLv = state.upgradeLevels[upgradeId] || 0;
-                if (upg.maxLevel && currentLv >= upg.maxLevel) return;
-                const cost = getUpgradeCost(upg);
-                if (state.gold < cost) return;
+            function getPlatingDashBonus() {
+                const lv = clamp(state.upgradeLevels.plating || 0, 0, PLATING_MAX_LV);
+                return PLATING_DASH_BONUS_TABLE[lv] || 0;
+            }
 
-                state.gold -= cost;
-                state.upgradeLevels[upgradeId] = currentLv + 1;
-
-                if (upgradeId === 'speed') {
-                    state.player.baseSpeed = Math.round(215 * Math.pow(1.14, state.upgradeLevels.speed));
-                } else if (upgradeId === 'greed') {
-                    state.coinMult = Number((1 + state.upgradeLevels.greed * 0.30).toFixed(2));
-                } else if (upgradeId === 'dash') {
-                    state.player.dashCooldownMax = Math.max(0.35, Number((1.05 * Math.pow(0.86, state.upgradeLevels.dash)).toFixed(3)));
-                } else if (upgradeId === 'vitality') {
-                    state.player.maxHp += 1;
-                } else if (upgradeId === 'plating') {
-                    state.player.invulnTimer = Math.max(state.player.invulnTimer, 0.25);
-                } else if (upgradeId === 'nova') {
-                    spawnParticles(state.player.x, state.player.y, '#f472b6', 12, 120);
-                }
-
-                updateHUD();
-                renderShopModal(true);
+            function getEffectiveDashCooldownMax() {
+                const baseCd = state.player.dashCooldownMax;
+                return Math.max(0.35, baseCd * state.dashCdCurseMult);
             }
 
             function rollBetweenFloorCurse() {
@@ -2302,83 +2557,107 @@
                 }
             }
 
-            function renderShopModal(keepChoices = false) {
-                const clearedFloor = state.floor - 1;
-                const hasShrine = clearedFloor >= 2 && clearedFloor % 2 === 0;
+            function getUpgradeCost(up) {
+                const lv = state.upgradeLevels[up.id] || 0;
+                return up.baseCost + lv * up.costStep;
+            }
 
-                if (!keepChoices) {
-                    if (hasShrine) {
-                        const poolCopy = [...UPGRADE_POOL];
-                        for (let i = poolCopy.length - 1; i > 0; i--) {
-                            const j = Math.floor(Math.random() * (i + 1));
-                            [poolCopy[i], poolCopy[j]] = [poolCopy[j], poolCopy[i]];
-                        }
-                        state.shopChoices = poolCopy.slice(0, 3);
-                    } else {
-                        state.shopChoices = [];
-                    }
-                }
-
-                shrineTitle.textContent = hasShrine ? `FLOOR ${clearedFloor} SHRINE` : `FLOOR ${clearedFloor} CLEARED`;
-                shrineSub.textContent = hasShrine
-                    ? `Gold available: ${state.gold}G • Pick upgrades (1-3) or press Enter / Space for Floor ${state.floor}.`
-                    : `No shrine this floor • Press Enter / Space to descend into Floor ${state.floor}.`;
-
+            function renderUpgradeShop() {
+                if (!upgradeGrid) return;
                 upgradeGrid.innerHTML = '';
-                upgradeGrid.style.display = hasShrine ? 'grid' : 'none';
 
-                if (hasShrine) {
-                    state.shopChoices.forEach((upg, idx) => {
-                        const cost = getUpgradeCost(upg);
-                        const lv = state.upgradeLevels[upg.id] || 0;
-                        const isMaxed = Boolean(upg.maxLevel && lv >= upg.maxLevel);
-                        const btn = document.createElement('button');
-                        btn.type = 'button';
-                        btn.className = 'upgrade-card';
-                        btn.disabled = isMaxed || state.gold < cost;
-                        btn.innerHTML = `
-                            <div class="upgrade-top">
-                                <span style="color:${upg.color}">[${idx + 1}] ${upg.name}</span>
-                                <span style="font-size:0.72rem;color:#94a3b8">${upg.tag}</span>
-                            </div>
-                            <div class="upgrade-desc">${upg.describe(lv)}</div>
-                            <div class="upgrade-cost">${isMaxed ? 'MAX LEVEL' : `${cost} GOLD`}</div>
-                        `;
-                        btn.addEventListener('click', () => applyUpgrade(upg.id));
-                        upgradeGrid.appendChild(btn);
-                    });
-                }
+                state.shopChoices.forEach((up, idx) => {
+                    const lv = state.upgradeLevels[up.id] || 0;
+                    const isMaxed = typeof up.maxLevel === 'number' && lv >= up.maxLevel;
+                    const cost = getUpgradeCost(up);
+                    const canAfford = !isMaxed && state.gold >= cost;
 
-                if (state.activeCurse) {
-                    shrineCurseBox.style.display = 'block';
-                    shrineCurseBox.style.borderColor = state.isGreaterCurse ? 'rgba(251, 113, 133, 0.9)' : 'rgba(244, 63, 94, 0.55)';
-                    shrineCurseBox.style.background = state.isGreaterCurse ? 'rgba(136, 19, 55, 0.36)' : 'rgba(159, 18, 57, 0.22)';
-                    const badge = state.isGreaterCurse ? 'GREATER CURSE AFFLICTED' : 'CURSE AFFLICTED';
-                    shrineCurseBox.innerHTML = `<strong>${badge} — ${state.activeCurse.name}:</strong> ${state.activeCurse.desc}`;
-                } else {
-                    shrineCurseBox.style.display = 'none';
-                }
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'upgrade-card';
+                    btn.disabled = !canAfford;
 
-                if (state.activeCurse) {
-                    curseBanner.style.display = 'flex';
-                    curseBanner.classList.remove('greed-mode');
-                    curseBanner.classList.toggle('greater-mode', state.isGreaterCurse);
-                    curseBannerTag.textContent = state.isGreaterCurse ? 'GREATER CURSE' : 'ACTIVE CURSE';
-                    curseBannerTag.style.color = state.isGreaterCurse ? '#fb7185' : '#fda4af';
-                    curseBannerText.textContent = `${state.activeCurse.name}: ${state.activeCurse.desc}`;
-                } else {
-                    curseBanner.style.display = 'none';
-                    curseBanner.classList.remove('greed-mode', 'greater-mode');
-                }
+                    const costLabel = isMaxed ? 'MAXED' : `${cost} GOLD`;
+                    btn.innerHTML = `
+                        <div class="upgrade-top">
+                            <span style="color:${up.color};">[${idx + 1}] ${up.name}</span>
+                            <span style="color:#94a3b8;font-size:0.74rem;">${up.tag}</span>
+                        </div>
+                        <div class="upgrade-desc">${up.describe(lv)}</div>
+                        <div class="upgrade-cost">${costLabel}</div>
+                    `;
+                    btn.addEventListener('click', () => applyUpgrade(up.id));
+                    upgradeGrid.appendChild(btn);
+                });
             }
 
             function openFloorTransition() {
-                rollBetweenFloorCurse();
-                updateHUD();
+                state.stalker = null;
                 state.mode = 'shrine';
                 audioEngine.syncBgmForMode();
-                renderShopModal(false);
+                rollBetweenFloorCurse();
+
+                const shuffled = [...UPGRADE_POOL];
+                for (let i = shuffled.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                }
+                state.shopChoices = shuffled.slice(0, 3);
+
+                if (shrineTitle) shrineTitle.textContent = `FLOOR ${state.floor - 1} CLEARED`;
+                if (shrineSub) {
+                    shrineSub.innerHTML = `Gold: <strong style="color:#fbbf24;">${state.gold}</strong> • Pick an upgrade or press <b>Enter</b> for <b>Floor ${state.floor}</b>.`;
+                }
+
+                if (shrineCurseBox) {
+                    if (state.activeCurse) {
+                        shrineCurseBox.style.display = 'block';
+                        shrineCurseBox.style.borderColor = state.isGreaterCurse ? 'rgba(251, 113, 133, 0.9)' : 'rgba(244, 63, 94, 0.55)';
+                        shrineCurseBox.style.background = state.isGreaterCurse ? 'rgba(136, 19, 55, 0.36)' : 'rgba(159, 18, 57, 0.22)';
+                        const badge = state.isGreaterCurse ? 'GREATER CURSE AFFLICTED' : 'CURSE AFFLICTED';
+                        shrineCurseBox.innerHTML = `<strong>${badge} — ${state.activeCurse.name}:</strong> ${state.activeCurse.desc}`;
+                    } else {
+                        shrineCurseBox.style.display = 'none';
+                    }
+                }
+
+                renderUpgradeShop();
+                updateHUD();
                 shrineModal.classList.add('active');
+            }
+
+            function applyUpgrade(upgradeId) {
+                if (state.mode !== 'shrine') return;
+                const up = UPGRADE_POOL.find(item => item.id === upgradeId);
+                if (!up) return;
+
+                const lv = state.upgradeLevels[up.id] || 0;
+                if (typeof up.maxLevel === 'number' && lv >= up.maxLevel) return;
+
+                const cost = getUpgradeCost(up);
+                if (state.gold < cost) return;
+
+                state.gold -= cost;
+                state.upgradeLevels[up.id] = lv + 1;
+
+                const p = state.player;
+                if (up.id === 'speed') {
+                    p.baseSpeed = Math.round(p.baseSpeed * 1.14);
+                } else if (up.id === 'greed') {
+                    state.coinMult = Number((state.coinMult + 0.30).toFixed(2));
+                } else if (up.id === 'dash') {
+                    p.dashCooldownMax = Number(Math.max(0.35, p.dashCooldownMax * 0.86).toFixed(3));
+                } else if (up.id === 'vitality') {
+                    p.maxHp += 1;
+                    p.hp += 1;
+                }
+
+                audioEngine.sfxCoin();
+                if (shrineSub) {
+                    shrineSub.innerHTML = `Gold: <strong style="color:#fbbf24;">${state.gold}</strong> • Bought <b>${up.name}</b>! Press <b>Enter</b> for <b>Floor ${state.floor}</b>.`;
+                }
+                renderUpgradeShop();
+                updateHUD();
             }
 
             function continueToNextFloor() {
@@ -2390,55 +2669,58 @@
                 audioEngine.syncBgmForMode();
             }
 
-            function getPlatingDashBonus() {
-                const lv = clamp(state.upgradeLevels.plating || 0, 0, PLATING_MAX_LV);
-                return PLATING_DASH_BONUS_TABLE[lv] || 0;
-            }
-
-            function getPlatingHitBonus() {
-                const lv = clamp(state.upgradeLevels.plating || 0, 0, PLATING_MAX_LV);
-                return PLATING_HIT_BONUS_TABLE[lv] || 0;
-            }
-
             function triggerDash() {
                 if (state.mode !== 'playing') return;
                 const p = state.player;
                 if (p.dashCooldown > 0 || p.dashTimer > 0) return;
 
-                let dx = p.vx;
-                let dy = p.vy;
-                if (Math.hypot(dx, dy) < 1) {
-                    dx = p.dashDirX;
-                    dy = p.dashDirY;
+                let dx = 0;
+                let dy = 0;
+                if (keys['KeyW'] || keys['ArrowUp']) dy -= 1;
+                if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
+                if (keys['KeyA'] || keys['ArrowLeft']) dx -= 1;
+                if (keys['KeyD'] || keys['ArrowRight']) dx += 1;
+
+                if (joyVec.active && (Math.abs(joyVec.x) > 0.08 || Math.abs(joyVec.y) > 0.08)) {
+                    dx = joyVec.x;
+                    dy = joyVec.y;
                 }
-                const len = Math.hypot(dx, dy) || 1;
-                p.dashDirX = dx / len;
-                p.dashDirY = dy / len;
-                p.dashTimer = p.dashDuration;
-                const platingDashBonus = getPlatingDashBonus();
-                p.invulnTimer = Math.max(p.invulnTimer, p.dashDuration + 0.04 + platingDashBonus);
-                p.dashCooldown = p.dashCooldownMax * state.dashCdCurseMult;
-                spawnParticles(p.x, p.y, '#22d3ee', 10, 125);
-                audioEngine.sfxDash();
+
+                const len = Math.hypot(dx, dy);
+                if (len > 0) {
+                    p.dashDirX = dx / len;
+                    p.dashDirY = dy / len;
+                }
+
+                p.dashTimer = p.dashDuration + getPlatingDashBonus();
+                p.dashCooldown = getEffectiveDashCooldownMax();
+                p.ghostTimer = 0;
+                p.slidingOnIce = false;
 
                 const novaLv = state.upgradeLevels.nova || 0;
                 if (novaLv > 0) {
-                    const blastRadius = 78 + novaLv * 14;
-                    spawnParticles(p.x, p.y, '#f472b6', 14, 150);
+                    const blastRadius = 62 + novaLv * 14;
+                    const pushForce = 135 + novaLv * 35;
                     for (const e of state.enemies) {
                         const ex = e.x - p.x;
                         const ey = e.y - p.y;
-                        const d = Math.hypot(ex, ey);
-                        if (d > 0 && d <= blastRadius) {
-                            e.x += (ex / d) * (24 + novaLv * 8);
-                            e.y += (ey / d) * (24 + novaLv * 8);
-                            if (e.type !== 'phantom') resolveWallCollisions(e);
-                            if (e.type === 'brute' && e.state === 'telegraph') {
-                                e.state = 'stalk';
+                        const dist = Math.hypot(ex, ey);
+                        if (dist > 0 && dist <= blastRadius) {
+                            e.x += (ex / dist) * pushForce * 0.16;
+                            e.y += (ey / dist) * pushForce * 0.16;
+                            resolveWallCollisions(e);
+                            if (e.type === 'brute' && e.state === 'charge') {
+                                e.state = 'recover';
+                                e.timer = 0.55;
                             }
+                            spawnParticles(e.x, e.y, '#f472b6', 6, 85);
                         }
                     }
+                    spawnParticles(p.x, p.y, '#f472b6', 10 + novaLv * 3, 115);
                 }
+
+                spawnParticles(p.x, p.y, '#22d3ee', 8, 95);
+                audioEngine.sfxDash();
                 updateHUD();
             }
 
@@ -2501,16 +2783,12 @@
                 state.floorElapsed = 0;
                 state.roundGraceTimer = 2.4;
                 state.obstacleSpawnTimer = 3.2;
+                state.stalker = null;
+                state.stalkerSpawnTimer = state.floor >= 5 ? randInt(4, 7) : 999;
+                state.spikeRain = null;
+                state.spikeRainSpawnTimer = state.floor >= 7 ? randInt(6, 10) : 999;
+                state.rainDrops = [];
                 state.hazards = [];
-                state.voidGrid = [];
-                state.expandedGrid = [];
-                state.statues = [];
-                state.expansionTimer = 0;
-                state.expansionMaxTimer = 0;
-                state.expansionCracking = false;
-                state.statueGreedMult = 0;
-                state.roundTempHpBonus = 0;
-                state.basements = [];
                 state.upgradeLevels = { speed: 0, greed: 0, dash: 0, vitality: 0, plating: 0, nova: 0 };
                 state.activeCurse = null;
                 state.isGreaterCurse = false;
@@ -2589,6 +2867,159 @@
                 state.floorElapsed += dt;
                 if (state.roundGraceTimer > 0) {
                     state.roundGraceTimer = Math.max(0, state.roundGraceTimer - dt);
+                }
+
+                // Special Floor 5+ Stalker ('W'): freezes you if you stop within 3s, or instakills if still moving at 0s
+                if (!state.inBasement && state.floor >= 5 && state.roundGraceTimer <= 0) {
+                    if (!state.stalker) {
+                        state.stalkerSpawnTimer -= dt;
+                        if (state.stalkerSpawnTimer <= 0) {
+                            state.stalker = {
+                                timer: 3.0,
+                                maxTimer: 3.0,
+                                tickAccum: 0.45
+                            };
+                            spawnPopup(p.x, p.y - 16, 'FREEZE! (3.0s)', '#facc15');
+                            audioEngine.sfxClockTick(false);
+                            updateHUD();
+                        }
+                    } else {
+                        const st = state.stalker;
+                        st.timer = Math.max(0, st.timer - dt);
+                        st.tickAccum -= dt;
+                        if (st.tickAccum <= 0 && st.timer > 0) {
+                            const urgent = st.timer <= 1.0;
+                            st.tickAccum = urgent ? 0.22 : 0.45;
+                            audioEngine.sfxClockTick(urgent);
+                        }
+
+                        const moveSpeed = Math.hypot(p.vx, p.vy);
+                        const isStill = moveSpeed < 14 && p.dashTimer <= 0;
+
+                        if (isStill) {
+                            spawnPopup(p.x, p.y - 18, 'SPARED!', '#22d3ee');
+                            state.stalker = null;
+                            state.stalkerSpawnTimer = randInt(8, 13);
+                            updateHUD();
+                        } else if (st.timer <= 0) {
+                            p.hp = 0;
+                            clearRoundTempHp();
+                            addShake(0.35, 10);
+                            spawnParticles(p.x, p.y, '#facc15', 24, 175);
+                            spawnPopup(p.x, p.y - 14, 'TIME EXPIRED!', '#facc15');
+                            audioEngine.sfxHit();
+                            state.stalker = null;
+                            state.mode = 'gameover';
+                            audioEngine.syncBgmForMode();
+                            saveRecords();
+                            updateHUD();
+                            modalTitle.textContent = 'CLAIMED BY THE CLOCK';
+                            modalTitle.className = 'modal-title danger';
+                            modalSub.innerHTML = `Failed to stop moving before the 3s timer ran out on <b>Floor ${state.floor}</b> with <b>${state.score}</b> score &amp; <b>${state.gold}</b> gold (Best: ${state.bestScore} / Flr ${state.bestFloor}).`;
+                            startRestartBtn.textContent = 'PLAY AGAIN';
+                            runModal.classList.add('active');
+                            return;
+                        } else {
+                            updateHUD();
+                        }
+                    }
+                }
+
+                // Special Floor 7+ Spike Rain: rain warning + nearest basement arrow, then 2-3s of falling spikes (-0.5 HP/s outside basement)
+                if (state.floor >= 7 && state.roundGraceTimer <= 0) {
+                    if (!state.spikeRain) {
+                        if (!state.inBasement && state.basements.length > 0) {
+                            state.spikeRainSpawnTimer -= dt;
+                            if (state.spikeRainSpawnTimer <= 0) {
+                                state.spikeRain = {
+                                    phase: 'warning',
+                                    timer: 2.2,
+                                    activeDuration: 2 + Math.random(),
+                                    dmgPopupTimer: 0
+                                };
+                                state.rainDrops = [];
+                                for (let i = 0; i < 65; i++) {
+                                    state.rainDrops.push({
+                                        x: Math.random() * VIEW_W,
+                                        y: Math.random() * VIEW_H,
+                                        speed: 420 + Math.random() * 240,
+                                        len: 12 + Math.random() * 14,
+                                        isSpike: false
+                                    });
+                                }
+                                spawnPopup(p.x, p.y - 20, 'SPIKE RAIN INCOMING! HIDE IN BASEMENT!', '#fb7185');
+                                audioEngine.sfxClockTick(true);
+                            }
+                        }
+                    } else {
+                        const sr = state.spikeRain;
+                        sr.timer -= dt;
+
+                        for (const drop of state.rainDrops) {
+                            drop.y += drop.speed * dt;
+                            drop.x -= 65 * dt;
+                            if (drop.y > VIEW_H + 20) {
+                                drop.y = -20;
+                                drop.x = Math.random() * VIEW_W;
+                                drop.isSpike = sr.phase === 'active';
+                            }
+                            if (drop.x < -20) drop.x += VIEW_W + 40;
+                        }
+
+                        if (sr.phase === 'warning') {
+                            if (sr.timer <= 0) {
+                                sr.phase = 'active';
+                                sr.timer = sr.activeDuration;
+                                sr.dmgPopupTimer = 0.25;
+                                for (const drop of state.rainDrops) {
+                                    drop.isSpike = true;
+                                    drop.speed = 560 + Math.random() * 260;
+                                }
+                                if (!state.inBasement) {
+                                    addShake(0.22, 5);
+                                    spawnPopup(p.x, p.y - 18, 'SPIKE RAIN!', '#f43f5e');
+                                }
+                            }
+                        } else if (sr.phase === 'active') {
+                            if (!state.inBasement) {
+                                p.hp = Math.max(0, Number((p.hp - 0.5 * dt).toFixed(4)));
+                                sr.dmgPopupTimer -= dt;
+                                if (sr.dmgPopupTimer <= 0) {
+                                    sr.dmgPopupTimer = 0.65;
+                                    spawnParticles(p.x, p.y, '#fb7185', 6, 90);
+                                    spawnPopup(p.x, p.y - 14, '-0.5 HP/s', '#fb7185');
+                                    audioEngine.sfxHit();
+                                }
+                                updateHUD();
+
+                                if (p.hp <= 0) {
+                                    clearRoundTempHp();
+                                    state.spikeRain = null;
+                                    state.rainDrops = [];
+                                    state.stalker = null;
+                                    state.mode = 'gameover';
+                                    audioEngine.syncBgmForMode();
+                                    saveRecords();
+                                    updateHUD();
+                                    modalTitle.textContent = 'PIERCED BY SPIKE RAIN';
+                                    modalTitle.className = 'modal-title danger';
+                                    modalSub.innerHTML = `Caught outside a basement during Spike Rain on <b>Floor ${state.floor}</b> with <b>${state.score}</b> score &amp; <b>${state.gold}</b> gold (Best: ${state.bestScore} / Flr ${state.bestFloor}).`;
+                                    startRestartBtn.textContent = 'PLAY AGAIN';
+                                    runModal.classList.add('active');
+                                    return;
+                                }
+                            }
+
+                            if (sr.timer <= 0) {
+                                state.spikeRain = null;
+                                state.rainDrops = [];
+                                state.spikeRainSpawnTimer = randInt(11, 16);
+                                if (!state.inBasement) {
+                                    spawnPopup(p.x, p.y - 16, 'RAIN CLEARED', '#38bdf8');
+                                }
+                            }
+                        }
+                    }
                 }
 
                 if (state.expansionTimer > 0) {
@@ -3236,6 +3667,72 @@
                     ctx.fillStyle = grad;
                     ctx.globalAlpha = 1;
                     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+                }
+
+                if (state.spikeRain && !state.inBasement) {
+                    const sr = state.spikeRain;
+                    ctx.fillStyle = sr.phase === 'active'
+                        ? 'rgba(136, 19, 55, 0.16)'
+                        : 'rgba(14, 116, 144, 0.14)';
+                    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    for (const drop of state.rainDrops) {
+                        if (drop.isSpike) {
+                            ctx.fillStyle = '#fb7185';
+                            ctx.font = 'bold 15px "Courier New", monospace';
+                            ctx.fillText('v', drop.x, drop.y);
+                        } else {
+                            ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+                            ctx.lineWidth = 1.2;
+                            ctx.beginPath();
+                            ctx.moveTo(drop.x, drop.y);
+                            ctx.lineTo(drop.x + 3, drop.y - drop.len);
+                            ctx.stroke();
+                        }
+                    }
+
+                    // Arrow pointing from player toward the nearest basement entrance
+                    if (state.basements.length > 0) {
+                        let nearest = state.basements[0];
+                        let bestDist = Math.hypot(nearest.x - state.player.x, nearest.y - state.player.y);
+                        for (let i = 1; i < state.basements.length; i++) {
+                            const cand = state.basements[i];
+                            const d = Math.hypot(cand.x - state.player.x, cand.y - state.player.y);
+                            if (d < bestDist) {
+                                bestDist = d;
+                                nearest = cand;
+                            }
+                        }
+
+                        const pScreenX = state.player.x - state.camera.x;
+                        const pScreenY = state.player.y - state.camera.y;
+                        const ang = Math.atan2(nearest.y - state.player.y, nearest.x - state.player.x);
+                        const orbitDist = 36 + Math.sin(performance.now() * 0.012) * 4;
+                        const ax = pScreenX + Math.cos(ang) * orbitDist;
+                        const ay = pScreenY + Math.sin(ang) * orbitDist;
+
+                        ctx.save();
+                        ctx.translate(ax, ay);
+                        ctx.rotate(ang);
+                        ctx.fillStyle = sr.phase === 'active' ? '#fb7185' : '#38bdf8';
+                        ctx.strokeStyle = '#0f172a';
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.moveTo(11, 0);
+                        ctx.lineTo(-6, -6);
+                        ctx.lineTo(-3, 0);
+                        ctx.lineTo(-6, 6);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.restore();
+
+                        ctx.fillStyle = sr.phase === 'active' ? '#fda4af' : '#7dd3fc';
+                        ctx.font = 'bold 11px "Courier New", monospace';
+                        ctx.fillText('BASEMENT', pScreenX, pScreenY - 46);
+                    }
                 }
                 ctx.restore();
 
