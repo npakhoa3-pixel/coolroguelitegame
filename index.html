@@ -4527,41 +4527,6 @@
                     return;
                 }
 
-                // Temporary testing cheat codes: [T] teleport to Floor 15, [G] toggle God Mode
-                if (e.code === 'KeyT') {
-                    e.preventDefault();
-                    state.floor = 15;
-                    state.stalker = null;
-                    state.spikeRain = null;
-                    state.rainDrops = [];
-                    runModal.classList.remove('active');
-                    pauseModal.classList.remove('active');
-                    shrineModal.classList.remove('active');
-                    generateArena();
-                    saveRecords();
-                    updateHUD();
-                    if (state.mode !== 'playing') {
-                        state.mode = 'playing';
-                        audioEngine.syncBgmForMode();
-                    }
-                    audioEngine.refreshFloorBgm();
-                    spawnPopup(state.player.x, state.player.y - 18, 'TELEPORTED TO FLOOR 15', '#22d3ee');
-                    return;
-                }
-
-                if (e.code === 'KeyG') {
-                    e.preventDefault();
-                    state.godMode = !state.godMode;
-                    updateHUD();
-                    spawnPopup(
-                        state.player.x,
-                        state.player.y - 18,
-                        state.godMode ? 'GOD MODE: ON' : 'GOD MODE: OFF',
-                        state.godMode ? '#facc15' : '#94a3b8'
-                    );
-                    return;
-                }
-
                 if (state.mode === 'shrine') {
                     if (e.code === 'Digit1' || e.code === 'Numpad1') {
                         e.preventDefault();
