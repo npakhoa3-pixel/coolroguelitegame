@@ -660,7 +660,7 @@
             <div class="overlay-modal active" id="runModal">
                 <div class="modal-title" id="modalTitle">ASCII REAL-TIME ARENA</div>
                 <div class="modal-sub" id="modalSub">
-                    Move with <b>WASD</b> / <b>Arrow Keys</b>, dash with <b>Space</b> / <b>Shift</b>, collect gold (<b>$</b>), survive Greater Curses, Greed Rounds, Ice Patches, Void Pits (Floor 10+), Statues (<b>S</b>), Pylons (<b>P</b>, Floor 15+), and Basements (<b>v</b>) to reach the exit (<b>&gt;</b>).
+                    Move with <b>WASD</b> / <b>Arrow Keys</b>, dash with <b>Space</b> / <b>Shift</b>, collect gold (<b>$</b>), survive Greater Curses, Greed Rounds, Ice Patches, Void Pits (Floor 10+), Statues (<b>S</b>), Pylons (<b>P</b> on Floor 15+), and Basements (<b>v</b>) to reach the exit (<b>&gt;</b>).
                 </div>
                 <button class="btn-primary" id="startRestartBtn" type="button">START RUN</button>
             </div>
@@ -1278,11 +1278,13 @@
                 statues: [],
                 pylons: [],
                 exitUnlocked: true,
+                pylonUnlockFlashTimer: 0,
                 expansionTimer: 0,
                 expansionMaxTimer: 0,
                 expansionCracking: false,
                 statueGreedMult: 0,
                 roundTempHpBonus: 0,
+                roundTempVoidShields: 0,
                 exit: { x: 0, y: 0, radius: 15 },
                 basements: [],
                 inBasement: false,
@@ -1296,10 +1298,8 @@
                 ghosts: [],
                 shakeTime: 0,
                 shakeMagnitude: 0,
-                pylonAllFlashTimer: 0,
-                pylonAllFlashMaxTimer: 0.65,
                 floorElapsed: 0,
-                roundGraceTimer: 0,
+                roundGraceTimer: 2.4,
                 obstacleSpawnTimer: 3.2,
                 stalker: null,
                 stalkerSpawnTimer: 999,
@@ -1497,6 +1497,10 @@
                     state.player.maxHp = Math.max(1, state.player.maxHp - state.roundTempHpBonus);
                     state.player.hp = Math.min(state.player.hp, state.player.maxHp);
                     state.roundTempHpBonus = 0;
+                }
+                if (state.roundTempVoidShields > 0) {
+                    state.voidShields = Math.max(0, state.voidShields - state.roundTempVoidShields);
+                    state.roundTempVoidShields = 0;
                 }
             }
 
@@ -1953,6 +1957,9 @@
                 const p = state.player;
                 if (state.voidShields > 0) {
                     state.voidShields -= 1;
+                    if (state.roundTempVoidShields > 0) {
+                        state.roundTempVoidShields -= 1;
+                    }
                     const nearestFloor = findNearestSafeGround(x, y);
                     const destX = nearestFloor ? nearestFloor.x : p.x;
                     const destY = nearestFloor ? nearestFloor.y : p.y;
@@ -2002,7 +2009,9 @@
                     openSpots.length,
                     Math.min(5, 1 + Math.floor(depthBeyondFive * 0.65) + (Math.random() < 0.4 ? 1 : 0))
                 );
-                const statueTypes = ['protection', 'greed', 'expansion', 'void_protection'];
+                const statueTypes = state.floor >= 10
+                    ? ['protection', 'greed', 'expansion', 'void_protection']
+                    : ['protection', 'greed', 'expansion'];
                 for (let i = 0; i < desiredCount; i++) {
                     const spot = openSpots.pop();
                     if (!spot) break;
@@ -2035,8 +2044,7 @@
                     hazards: state.hazards.map(h => ({ ...h })),
                     projectiles: state.projectiles.map(pr => ({ ...pr })),
                     statues: state.statues.map(st => ({ ...st })),
-                    pylons: state.pylons.map(py => ({ ...py })),
-                    exitUnlocked: state.exitUnlocked
+                    pylons: state.pylons.map(py => ({ ...py }))
                 };
             }
 
@@ -2268,18 +2276,17 @@
                 state.hazards = snap.hazards.map(h => ({ ...h }));
                 state.projectiles = snap.projectiles.map(pr => ({ ...pr }));
 
+                // Keep statue and pylon activation states while restoring original coordinates
                 const restoredStatues = snap.statues.map(st => ({ ...st }));
                 for (let i = 0; i < restoredStatues.length && i < state.statues.length; i++) {
                     restoredStatues[i].activated = state.statues[i].activated;
                 }
                 state.statues = restoredStatues;
-
                 const restoredPylons = (snap.pylons || []).map(py => ({ ...py }));
                 for (let i = 0; i < restoredPylons.length && i < state.pylons.length; i++) {
                     restoredPylons[i].activated = state.pylons[i].activated;
                 }
                 state.pylons = restoredPylons;
-                state.exitUnlocked = state.pylons.length === 0 || state.pylons.every(py => py.activated);
 
                 state.player.x = clamp(state.player.x - offsetX, state.player.radius, state.worldW - state.player.radius);
                 state.player.y = clamp(state.player.y - offsetY, state.player.radius, state.worldH - state.player.radius);
@@ -2347,8 +2354,9 @@
                 } else if (statue.type === 'void_protection') {
                     if (state.voidShields < VOID_SHIELD_MAX) {
                         state.voidShields = Math.min(VOID_SHIELD_MAX, state.voidShields + 1);
+                        state.roundTempVoidShields += 1;
                         spawnParticles(statue.x, statue.y, '#c084fc', 16, 125);
-                        spawnPopup(statue.x, statue.y - 16, `VOID PROTECTION: +1 SHIELD (${state.voidShields}/${VOID_SHIELD_MAX})`, '#c084fc');
+                        spawnPopup(statue.x, statue.y - 16, `VOID PROTECTION: +1 ROUND SHIELD (${state.voidShields}/${VOID_SHIELD_MAX})`, '#c084fc');
                     } else {
                         state.gold += 25;
                         spawnParticles(statue.x, statue.y, '#fbbf24', 14, 110);
@@ -2393,7 +2401,6 @@
                         if (Math.hypot(cx - state.player.x, cy - state.player.y) < TILE * 2.1) continue;
                         if (Math.hypot(cx - state.exit.x, cy - state.exit.y) < TILE * 1.8) continue;
                         if (state.basements.some(b => Math.hypot(cx - b.x, cy - b.y) < TILE * 1.8)) continue;
-                        if (state.pylons.some(py => Math.hypot(cx - py.x, cy - py.y) < TILE * 1.6)) continue;
                         if (state.voidGrid[r] && state.voidGrid[r][c]) continue;
                         if (state.coins.some(coin => Math.hypot(cx - coin.x, cy - coin.y) < TILE * 1.1)) continue;
                         if (state.hazards.some(hz => hz.col === c && hz.row === r)) continue;
@@ -2587,6 +2594,7 @@
                 state.statues = [];
                 state.pylons = [];
                 state.exitUnlocked = true;
+                state.pylonUnlockFlashTimer = 0;
                 state.expansionTimer = 0;
                 state.expansionMaxTimer = 0;
                 state.expansionCracking = false;
@@ -2711,6 +2719,7 @@
                 state.floorElapsed = 0;
                 state.roundGraceTimer = 2.4;
                 state.obstacleSpawnTimer = 3.2;
+                state.roundTempVoidShields = 0;
                 state.stalker = null;
                 state.stalkerSpawnTimer = state.floor >= 5 ? randInt(4, 7) : 999;
                 state.spikeRain = null;
@@ -2731,7 +2740,6 @@
                 state.particles = [];
                 state.popups = [];
                 state.ghosts = [];
-                state.pylonAllFlashTimer = 0;
 
                 const openSpots = [];
                 for (let r = 1; r < state.rows - 1; r++) {
@@ -2856,6 +2864,7 @@
                     statues: state.statues,
                     pylons: state.pylons,
                     exitUnlocked: state.exitUnlocked,
+                    pylonUnlockFlashTimer: state.pylonUnlockFlashTimer,
                     expansionTimer: state.expansionTimer,
                     expansionMaxTimer: state.expansionMaxTimer,
                     expansionCracking: state.expansionCracking,
@@ -3021,6 +3030,7 @@
                 state.statues = snap.statues || [];
                 state.pylons = snap.pylons || [];
                 state.exitUnlocked = snap.exitUnlocked !== undefined ? snap.exitUnlocked : (state.pylons.length === 0);
+                state.pylonUnlockFlashTimer = snap.pylonUnlockFlashTimer || 0;
                 state.expansionTimer = snap.expansionTimer || 0;
                 state.expansionMaxTimer = snap.expansionMaxTimer || 0;
                 state.expansionCracking = Boolean(snap.expansionCracking);
@@ -3396,6 +3406,7 @@
                 state.coinMult = 1;
                 state.score = 0;
                 state.voidShields = 0;
+                state.roundTempVoidShields = 0;
                 state.floorElapsed = 0;
                 state.roundGraceTimer = 2.4;
                 state.obstacleSpawnTimer = 3.2;
@@ -3405,6 +3416,9 @@
                 state.spikeRainSpawnTimer = state.floor >= 7 ? randInt(6, 10) : 999;
                 state.rainDrops = [];
                 state.hazards = [];
+                state.pylons = [];
+                state.exitUnlocked = true;
+                state.pylonUnlockFlashTimer = 0;
                 state.upgradeLevels = { speed: 0, greed: 0, dash: 0, vitality: 0, plating: 0, nova: 0, void_shield: 0 };
                 state.isGreaterCurse = false;
                 state.enemySpeedMult = 1;
@@ -3463,13 +3477,12 @@
                 if (state.roundGraceTimer > 0) {
                     state.roundGraceTimer = Math.max(0, state.roundGraceTimer - dt);
                 }
+                if (state.pylonUnlockFlashTimer > 0) {
+                    state.pylonUnlockFlashTimer = Math.max(0, state.pylonUnlockFlashTimer - dt);
+                }
 
                 if (state.shakeTime > 0) {
                     state.shakeTime = Math.max(0, state.shakeTime - dt);
-                }
-
-                if (state.pylonAllFlashTimer > 0) {
-                    state.pylonAllFlashTimer = Math.max(0, state.pylonAllFlashTimer - dt);
                 }
 
                 if (p.invulnTimer > 0) {
@@ -3774,18 +3787,16 @@
                 // Walk over pylons to activate them and unlock the floor exit once all are active
                 if (!state.inBasement && state.pylons.length > 0) {
                     for (const py of state.pylons) {
-                        py.pulsePhase = (py.pulsePhase || 0) + dt * 4.5;
-                        py.rotPhase = (py.rotPhase || 0) + dt * (py.activated ? 1.4 : 3.2);
+                        py.pulsePhase = (py.pulsePhase || 0) + dt * 5.2;
                         if (!py.activated && Math.hypot(p.x - py.x, p.y - py.y) <= p.radius + py.radius + 2) {
                             py.activated = true;
-                            spawnParticles(py.x, py.y, '#f472b6', 18, 135);
+                            spawnParticles(py.x, py.y, '#f472b6', 22, 145);
+                            spawnParticles(py.x, py.y, '#fbcfe8', 12, 95);
                             const activeCount = state.pylons.filter(item => item.activated).length;
                             const totalCount = state.pylons.length;
                             if (activeCount >= totalCount) {
                                 state.exitUnlocked = true;
-                                state.pylonAllFlashMaxTimer = 0.65;
-                                state.pylonAllFlashTimer = 0.65;
-                                spawnParticles(state.exit.x, state.exit.y, '#10b981', 24, 155);
+                                state.pylonUnlockFlashTimer = 0.85;
                                 audioEngine.sfxFloor();
                                 spawnPopup(py.x, py.y - 16, `ALL PYLONS (${activeCount}/${totalCount})! EXIT OPEN!`, '#10b981');
                                 spawnPopup(state.exit.x, state.exit.y - 18, 'EXIT REVEALED (>)', '#10b981');
@@ -4197,31 +4208,31 @@
                 if (!state.inBasement && state.pylons.length > 0) {
                     for (const py of state.pylons) {
                         ctx.save();
+                        const phase = py.pulsePhase || 0;
                         const pyColor = py.activated ? '#10b981' : '#f472b6';
-                        const pyGlow = py.activated ? 'rgba(16, 185, 129, 0.95)' : 'rgba(244, 114, 182, 0.95)';
-                        const wave = Math.sin(py.pulsePhase || 0);
-                        const outerRadius = py.radius + 6 + wave * 2.2;
+                        const haloColor = py.activated ? 'rgba(16, 185, 129, 0.35)' : 'rgba(244, 114, 182, 0.45)';
+                        const outerR = py.radius + 7 + Math.sin(phase) * 2.5;
 
-                        // Outer pulsing aura ring
-                        ctx.strokeStyle = py.activated ? 'rgba(16, 185, 129, 0.55)' : 'rgba(244, 114, 182, 0.65)';
+                        // Pulsing pink/emerald resonance aura
+                        ctx.strokeStyle = haloColor;
                         ctx.lineWidth = 1.6;
                         ctx.beginPath();
-                        ctx.arc(py.x, py.y, outerRadius + 3, 0, Math.PI * 2);
+                        ctx.arc(py.x, py.y, outerR + 3, 0, Math.PI * 2);
                         ctx.stroke();
 
-                        // Rotating diamond conduit frame around the pylon
-                        ctx.save();
+                        // Rotating diamond sigil around the pylon glyph
                         ctx.translate(py.x, py.y);
-                        ctx.rotate((py.rotPhase || 0) + Math.PI * 0.25);
-                        const boxSide = (py.radius + 3) * 1.45 + wave * 1.5;
-                        ctx.strokeStyle = pyColor;
+                        ctx.rotate(py.activated ? Math.PI * 0.25 : phase * 0.45);
+                        const diaHalf = py.radius + 4 + Math.cos(phase) * 1.4;
+                        ctx.strokeStyle = py.activated ? 'rgba(16, 185, 129, 0.85)' : '#f472b6';
                         ctx.lineWidth = 2.2;
-                        ctx.strokeRect(-boxSide / 2, -boxSide / 2, boxSide, boxSide);
+                        ctx.strokeRect(-diaHalf, -diaHalf, diaHalf * 2, diaHalf * 2);
                         ctx.restore();
 
+                        ctx.save();
                         ctx.fillStyle = pyColor;
-                        ctx.shadowColor = pyGlow;
-                        ctx.shadowBlur = py.activated ? 10 : 16;
+                        ctx.shadowColor = pyColor;
+                        ctx.shadowBlur = py.activated ? 10 : 18;
                         ctx.font = `bold ${Math.round(21 * pulse)}px "Courier New", monospace`;
                         ctx.fillText('P', py.x, py.y + 1);
                         ctx.restore();
@@ -4395,6 +4406,21 @@
                     }
                 }
 
+                if (state.pylonUnlockFlashTimer > 0) {
+                    const flashRatio = clamp(state.pylonUnlockFlashTimer / 0.85, 0, 1);
+                    const pulseWave = 0.65 + 0.35 * Math.sin(performance.now() * 0.032);
+                    const greenAlpha = (flashRatio * pulseWave * 0.34).toFixed(3);
+                    const greenGrad = ctx.createRadialGradient(
+                        VIEW_W * 0.5, VIEW_H * 0.5, VIEW_W * 0.12,
+                        VIEW_W * 0.5, VIEW_H * 0.5, VIEW_W * 0.72
+                    );
+                    greenGrad.addColorStop(0, `rgba(16, 185, 129, ${(greenAlpha * 0.35).toFixed(3)})`);
+                    greenGrad.addColorStop(1, `rgba(16, 185, 129, ${greenAlpha})`);
+                    ctx.fillStyle = greenGrad;
+                    ctx.globalAlpha = 1;
+                    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+                }
+
                 if (state.spikeRain && state.spikeRain.phase === 'raining') {
                     const pulseAlpha = 0.16 + 0.06 * Math.sin(performance.now() * 0.014);
                     const spikeRedGrad = ctx.createRadialGradient(
@@ -4429,22 +4455,6 @@
                     greedGrad.addColorStop(0.65, 'rgba(234, 179, 8, 0.16)');
                     greedGrad.addColorStop(1, 'rgba(161, 98, 7, 0.28)');
                     ctx.fillStyle = greedGrad;
-                    ctx.globalAlpha = 1;
-                    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-                }
-
-                if (state.pylonAllFlashTimer > 0 && state.pylonAllFlashMaxTimer > 0) {
-                    const progress = clamp(state.pylonAllFlashTimer / state.pylonAllFlashMaxTimer, 0, 1);
-                    const flicker = 0.65 + 0.35 * Math.sin(performance.now() * 0.045);
-                    const flashAlpha = Math.pow(progress, 0.75) * 0.38 * flicker;
-                    const greenFlashGrad = ctx.createRadialGradient(
-                        VIEW_W * 0.5, VIEW_H * 0.5, VIEW_W * 0.05,
-                        VIEW_W * 0.5, VIEW_H * 0.5, VIEW_W * 0.75
-                    );
-                    greenFlashGrad.addColorStop(0, `rgba(52, 211, 153, ${(flashAlpha * 0.65).toFixed(3)})`);
-                    greenFlashGrad.addColorStop(0.6, `rgba(16, 185, 129, ${flashAlpha.toFixed(3)})`);
-                    greenFlashGrad.addColorStop(1, `rgba(5, 150, 105, ${(flashAlpha * 1.15).toFixed(3)})`);
-                    ctx.fillStyle = greenFlashGrad;
                     ctx.globalAlpha = 1;
                     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
                 }
