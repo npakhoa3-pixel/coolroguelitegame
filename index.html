@@ -103,6 +103,19 @@
             margin-right: 2px;
         }
 
+        .shield-on {
+            color: #c084fc;
+            text-shadow: 0 0 8px rgba(192, 132, 252, 0.75);
+            margin-right: 2px;
+            font-weight: bold;
+        }
+
+        .shield-off {
+            color: #334155;
+            margin-right: 2px;
+            font-weight: bold;
+        }
+
         .val-cyan { color: var(--cyan); font-weight: bold; }
         .val-emerald { color: var(--emerald); font-weight: bold; }
         .val-gold { color: var(--gold); font-weight: bold; }
@@ -188,63 +201,6 @@
             font-size: 0.8rem;
             color: #fecdd3;
             backdrop-filter: blur(2px);
-        }
-
-        .dash-track {
-            width: 84px;
-            height: 8px;
-            background: #1e293b;
-            border-radius: 999px;
-            overflow: hidden;
-        }
-
-        .dash-fill {
-            height: 100%;
-            width: 100%;
-            background: var(--cyan);
-            box-shadow: 0 0 8px rgba(34, 211, 238, 0.8);
-            transition: width 0.08s linear;
-        }
-
-        .dash-fill.cooling {
-            background: #64748b;
-            box-shadow: none;
-        }
-
-        .audio-btn {
-            padding: 5px 10px;
-            border-radius: 6px;
-            border: 1px solid var(--border-accent);
-            background: #131c31;
-            color: var(--text-main);
-            font-family: inherit;
-            font-size: 0.76rem;
-            font-weight: bold;
-            cursor: pointer;
-            transition: border-color 0.15s ease, background 0.15s ease;
-        }
-
-        .audio-btn:hover {
-            border-color: var(--cyan);
-        }
-
-        .audio-btn.muted {
-            color: var(--text-muted);
-            border-color: var(--border-dim);
-            background: #0b101b;
-        }
-
-        .curse-banner {
-            display: none;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            padding: 7px 12px;
-            background: rgba(127, 29, 29, 0.25);
-            border: 1px solid rgba(244, 63, 94, 0.5);
-            border-radius: 8px;
-            font-size: 0.82rem;
-            color: #fecdd3;
         }
 
         .curse-banner.greed-mode {
@@ -368,65 +324,9 @@
             display: none;
         }
 
-        .stalker-side-hud.active {
-            display: flex;
-        }
-
         .stalker-side-hud.urgent {
             border-color: rgba(244, 63, 94, 0.95);
             box-shadow: 0 0 18px rgba(244, 63, 94, 0.4);
-        }
-
-        .stalker-glyph-box {
-            width: 34px;
-            height: 34px;
-            border-radius: 8px;
-            background: rgba(250, 204, 21, 0.14);
-            border: 1px solid rgba(250, 204, 21, 0.55);
-            color: #facc15;
-            font-weight: bold;
-            font-size: 1.15rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-shadow: 0 0 10px rgba(250, 204, 21, 0.75);
-        }
-
-        .stalker-side-hud.urgent .stalker-glyph-box {
-            background: rgba(244, 63, 94, 0.18);
-            border-color: rgba(244, 63, 94, 0.8);
-            color: #fb7185;
-            text-shadow: 0 0 10px rgba(244, 63, 94, 0.85);
-        }
-
-        .stalker-hud-meta {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 2px;
-            text-align: center;
-            font-size: 0.74rem;
-            line-height: 1.25;
-        }
-
-        .stalker-hud-title {
-            font-weight: bold;
-            color: #fef08a;
-            letter-spacing: 0.5px;
-        }
-
-        .stalker-side-hud.urgent .stalker-hud-title {
-            color: #fda4af;
-        }
-
-        .stalker-hud-timer {
-            color: #e2e8f0;
-            font-weight: bold;
-        }
-
-        .stalker-hud-sub {
-            color: var(--text-muted);
-            font-size: 0.7rem;
         }
 
         .canvas-viewport {
@@ -606,18 +506,12 @@
             align-items: center;
             justify-content: space-between;
             pointer-events: none;
+            padding: 6px 12px;
         }
 
         .joystick-zone,
         .touch-dash-btn {
             pointer-events: auto;
-        }
-
-        .touch-controls {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 6px 12px;
         }
 
         .joystick-zone {
@@ -722,6 +616,7 @@
         <header class="hud-bar">
             <div class="hud-group">
                 <div><span class="hud-label">HP</span><span id="hudHearts"></span></div>
+                <div><span class="hud-label">VOID</span><span id="hudVoidShields"></span></div>
                 <div><span class="hud-label">FLR</span><span class="val-emerald" id="hudFloor">1</span> <span class="hud-label">(BEST <span id="hudBestFloor">1</span>)</span></div>
                 <div><span class="hud-label">GOLD</span><span class="val-gold" id="hudGold">0</span> <span class="hud-label">(x<span id="hudMult">1.00</span>)</span></div>
                 <div><span class="hud-label">SCORE</span><span class="val-cyan" id="hudScore">0</span> <span class="hud-label">(BEST <span id="hudBest">0</span>)</span></div>
@@ -762,16 +657,14 @@
                 </div>
             </aside>
 
-            <!-- Start & Game Over Modal -->
             <div class="overlay-modal active" id="runModal">
                 <div class="modal-title" id="modalTitle">ASCII REAL-TIME ARENA</div>
                 <div class="modal-sub" id="modalSub">
-                    Move with <b>WASD</b> / <b>Arrow Keys</b>, dash with <b>Space</b> / <b>Shift</b>, collect gold (<b>$</b>), survive Greater Curses, Greed Rounds, Ice Patches, Void Pits (Floor 10+), Statues (<b>S</b>), and Basements (<b>v</b>) to reach the exit (<b>&gt;</b>).
+                    Move with <b>WASD</b> / <b>Arrow Keys</b>, dash with <b>Space</b> / <b>Shift</b>, collect gold (<b>$</b>), survive Greater Curses, Greed Rounds, Ice Patches, Void Pits (Floor 10+), Statues (<b>S</b>), Pylons (<b>P</b>, Floor 15+), and Basements (<b>v</b>) to reach the exit (<b>&gt;</b>).
                 </div>
                 <button class="btn-primary" id="startRestartBtn" type="button">START RUN</button>
             </div>
 
-            <!-- Pause Modal -->
             <div class="overlay-modal" id="pauseModal">
                 <div class="modal-title" id="pauseTitle">GAME PAUSED</div>
                 <div class="modal-sub" id="pauseSub">
@@ -783,7 +676,6 @@
                 </div>
             </div>
 
-            <!-- Between-Floor Shrine & Curse Modal -->
             <div class="overlay-modal" id="shrineModal">
                 <div class="modal-title shrine" id="shrineTitle">FLOOR CLEARED</div>
                 <div class="modal-sub" id="shrineSub">Spend your gold on upgrades or press Enter / Space to descend.</div>
@@ -803,6 +695,7 @@
             <span><b style="color:#64748b">#</b> Block</span>
             <span><b style="color:#fb7185">^</b> Spike</span>
             <span><b style="color:#f472b6">S</b> Statue</span>
+            <span><b style="color:#f472b6">P</b> Pylon</span>
             <span><b style="color:#f43f5e">g</b> Goblin</span>
             <span><b style="color:#fb923c">B</b> Brute</span>
             <span><b style="color:#c084fc">w</b> Warlock</span>
@@ -877,6 +770,8 @@
 
             const PLATING_MAX_LV = 5;
             const SPEED_MAX_LV = 10;
+            const STANDARD_UPGRADE_MAX_LV = 15;
+            const VOID_SHIELD_MAX = 5;
             const PLATING_DASH_BONUS_TABLE = [0, 0.04, 0.07, 0.09, 0.10, 0.10];
             const PLATING_HIT_BONUS_TABLE = [0, 0.18, 0.34, 0.48, 0.58, 0.65];
 
@@ -900,7 +795,10 @@
                     color: '#fbbf24',
                     baseCost: 40,
                     costStep: 25,
-                    describe: (lv) => `+0.30x coin gold mult (Lv.${lv + 1})`
+                    maxLevel: STANDARD_UPGRADE_MAX_LV,
+                    describe: (lv) => lv >= STANDARD_UPGRADE_MAX_LV
+                        ? `MAXED (Lv.${STANDARD_UPGRADE_MAX_LV} Gold)`
+                        : `Lv.${lv + 1}/${STANDARD_UPGRADE_MAX_LV}: +0.30x coin gold mult`
                 },
                 {
                     id: 'dash',
@@ -909,7 +807,10 @@
                     color: '#a78bfa',
                     baseCost: 35,
                     costStep: 20,
-                    describe: (lv) => `-14% dash cooldown (Lv.${lv + 1})`
+                    maxLevel: STANDARD_UPGRADE_MAX_LV,
+                    describe: (lv) => lv >= STANDARD_UPGRADE_MAX_LV
+                        ? `MAXED (Lv.${STANDARD_UPGRADE_MAX_LV} Dash)`
+                        : `Lv.${lv + 1}/${STANDARD_UPGRADE_MAX_LV}: -14% dash cooldown`
                 },
                 {
                     id: 'vitality',
@@ -918,7 +819,10 @@
                     color: '#fb7185',
                     baseCost: 45,
                     costStep: 25,
-                    describe: (lv) => `+1 Max HP only (Lv.${lv + 1})`
+                    maxLevel: STANDARD_UPGRADE_MAX_LV,
+                    describe: (lv) => lv >= STANDARD_UPGRADE_MAX_LV
+                        ? `MAXED (Lv.${STANDARD_UPGRADE_MAX_LV} Max HP)`
+                        : `Lv.${lv + 1}/${STANDARD_UPGRADE_MAX_LV}: +1 Max HP only`
                 },
                 {
                     id: 'plating',
@@ -934,6 +838,18 @@
                         const nextDash = PLATING_DASH_BONUS_TABLE[lv + 1].toFixed(2);
                         return `Lv.${lv + 1}/${PLATING_MAX_LV}: +${nextHit}s hit i-frames & +${nextDash}s dash`;
                     }
+                },
+                {
+                    id: 'void_shield',
+                    name: 'Void Shield',
+                    tag: 'VOID',
+                    color: '#c084fc',
+                    baseCost: 50,
+                    costStep: 30,
+                    maxLevel: VOID_SHIELD_MAX,
+                    describe: (lv) => lv >= VOID_SHIELD_MAX
+                        ? `MAXED (${VOID_SHIELD_MAX}/${VOID_SHIELD_MAX} Void Shields)`
+                        : `+1 Void Shield (Cap ${VOID_SHIELD_MAX}) — teleports to last safe ground on void fall`
                 }
             ];
 
@@ -1002,14 +918,6 @@
                     } catch (_) {}
                 }
 
-                // Progressive milestone soundtrack tiers:
-                // Floor 1-4: bright/adventurous D dorian/minor
-                // Floor 5+: Clockwork / Brass shift (Warden & Basements unlocked)
-                // Floor 10+: Dimmer phrygian/minor pulse (Void Pits unlocked)
-                // Floor 25+: Brooding locrian/chromatic tension
-                // Floor 50+: Heavy industrial abyssal drone & pulse
-                // Floor 75+: Bleak dissonant tritone & minor-second dread
-                // Floor 100+: Cataclysmic void organ & relentless percussion
                 const MILESTONE_TRACKS = [
                     {
                         minFloor: 1,
@@ -1191,7 +1099,6 @@
                     const bassGain = isShrine ? 0.09 : (state.floor >= 10 ? 0.16 : 0.14);
                     playTone(bassFreq, isShrine ? 0.28 : 0.19, bassWave, bassGain, masterGain);
 
-                    // Low brooding pad / drone every 8 steps on Floor 10+
                     if (!isShrine && state.floor >= 10 && idx % 8 === 0) {
                         const padDepth = clamp((state.floor - 10) / 90, 0.15, 1);
                         playDarkPad(track.droneFreq, 1.05, 0.035 + padDepth * 0.035, masterGain);
@@ -1301,6 +1208,7 @@
             const canvas = document.getElementById('arenaCanvas');
             const ctx = canvas.getContext('2d');
             const hudHearts = document.getElementById('hudHearts');
+            const hudVoidShields = document.getElementById('hudVoidShields');
             const hudFloor = document.getElementById('hudFloor');
             const hudBestFloor = document.getElementById('hudBestFloor');
             const hudGold = document.getElementById('hudGold');
@@ -1362,8 +1270,14 @@
                 grid: [],
                 iceGrid: [],
                 voidGrid: [],
+                islandGrid: [],
+                noBoundaryMode: false,
                 expandedGrid: [],
+                baseExpansionSnapshot: null,
+                expansionStacks: 0,
                 statues: [],
+                pylons: [],
+                exitUnlocked: true,
                 expansionTimer: 0,
                 expansionMaxTimer: 0,
                 expansionCracking: false,
@@ -1382,6 +1296,8 @@
                 ghosts: [],
                 shakeTime: 0,
                 shakeMagnitude: 0,
+                pylonAllFlashTimer: 0,
+                pylonAllFlashMaxTimer: 0.65,
                 floorElapsed: 0,
                 roundGraceTimer: 0,
                 obstacleSpawnTimer: 3.2,
@@ -1393,7 +1309,10 @@
                 windParticles: [],
                 hazards: [],
                 atmoSeed: { hue: 205, sat: 58, accentHex: '#7dd3fc' },
-                upgradeLevels: { speed: 0, greed: 0, dash: 0, vitality: 0, plating: 0, nova: 0 },
+                upgradeLevels: { speed: 0, greed: 0, dash: 0, vitality: 0, plating: 0, nova: 0, void_shield: 0 },
+                voidShields: 0,
+                voidShieldCap: VOID_SHIELD_MAX,
+                godMode: false,
                 shopChoices: [],
                 activeCurse: null,
                 isGreaterCurse: false,
@@ -1404,6 +1323,10 @@
                 player: {
                     x: 0,
                     y: 0,
+                    spawnX: 0,
+                    spawnY: 0,
+                    safeX: 0,
+                    safeY: 0,
                     vx: 0,
                     vy: 0,
                     radius: 11,
@@ -1581,6 +1504,9 @@
                 if (state.inBasement) {
                     return { cols: 16, rows: 11 };
                 }
+                if (floor >= 25) {
+                    return { cols: 38, rows: 24 };
+                }
                 const growth = Math.min(12, Math.floor((floor - 1) * 1.4));
                 const cols = DEFAULT_COLS + growth;
                 const rows = DEFAULT_ROWS + Math.floor(growth * 0.65);
@@ -1609,6 +1535,10 @@
                     }
                 }
 
+                if (floor >= 25) {
+                    return grid;
+                }
+
                 for (let r = 0; r < rows; r++) {
                     for (let c = 0; c < cols; c++) {
                         if (grid[r][c] !== ' ') continue;
@@ -1628,6 +1558,156 @@
                     }
                 }
                 return grid;
+            }
+
+            function buildFloatingIslandsLayout(cols, rows, floor) {
+                const grid = Array.from({ length: rows }, () => Array(cols).fill(' '));
+                const islandGrid = Array.from({ length: rows }, () => Array(cols).fill(false));
+
+                function stampBlob(cx, cy, radX, radY, seed) {
+                    const rMin = clamp(Math.floor(cy - radY - 2), 1, rows - 2);
+                    const rMax = clamp(Math.ceil(cy + radY + 2), 1, rows - 2);
+                    const cMin = clamp(Math.floor(cx - radX - 2), 1, cols - 2);
+                    const cMax = clamp(Math.ceil(cx + radX + 2), 1, cols - 2);
+                    const f1 = randInt(2, 4);
+                    const f2 = randInt(3, 6);
+                    for (let r = rMin; r <= rMax; r++) {
+                        for (let c = cMin; c <= cMax; c++) {
+                            const dx = (c + 0.5 - cx) / radX;
+                            const dy = (r + 0.5 - cy) / radY;
+                            const ang = Math.atan2(dy, dx);
+                            const wobble = 1 + 0.18 * Math.sin(ang * f1 + seed) + 0.11 * Math.cos(ang * f2 - seed * 1.3);
+                            if (Math.hypot(dx, dy) <= wobble) {
+                                grid[r][c] = '.';
+                                islandGrid[r][c] = true;
+                            }
+                        }
+                    }
+                }
+
+                function carveGapBetween(a, b) {
+                    const midX = (a.cx + b.cx) * 0.5;
+                    const midY = (a.cy + b.cy) * 0.5;
+                    const vx = b.cx - a.cx;
+                    const vy = b.cy - a.cy;
+                    const len = Math.hypot(vx, vy) || 1;
+                    const nx = vx / len;
+                    const ny = vy / len;
+                    const px = -ny;
+                    const py = nx;
+                    const halfSpan = Math.max(a.rx, a.ry, b.rx, b.ry) + 3.0;
+
+                    for (let r = 1; r < rows - 1; r++) {
+                        for (let c = 1; c < cols - 1; c++) {
+                            const dx = (c + 0.5) - midX;
+                            const dy = (r + 0.5) - midY;
+                            const alongNormal = Math.abs(dx * nx + dy * ny);
+                            const alongTangent = Math.abs(dx * px + dy * py);
+                            if (alongNormal <= 0.88 && alongTangent <= halfSpan) {
+                                grid[r][c] = ' ';
+                                islandGrid[r][c] = false;
+                            }
+                        }
+                    }
+                }
+
+                const pattern = randInt(0, 3);
+                const flipX = Math.random() < 0.5;
+                const flipY = Math.random() < 0.5;
+                const jitter = (amt) => (Math.random() * 2 - 1) * amt;
+
+                let nodes = [];
+                if (pattern === 0) {
+                    nodes = [
+                        { cx: cols * (0.25 + jitter(0.02)), cy: rows * (0.50 + jitter(0.07)), rx: cols * 0.16, ry: rows * 0.27 },
+                        { cx: cols * (0.50 + jitter(0.02)), cy: rows * (0.31 + jitter(0.03)), rx: cols * 0.13, ry: rows * 0.16 },
+                        { cx: cols * (0.50 + jitter(0.02)), cy: rows * (0.69 + jitter(0.03)), rx: cols * 0.13, ry: rows * 0.16 },
+                        { cx: cols * (0.75 + jitter(0.02)), cy: rows * (0.50 + jitter(0.07)), rx: cols * 0.16, ry: rows * 0.26 }
+                    ];
+                } else if (pattern === 1) {
+                    nodes = [
+                        { cx: cols * (0.38 + jitter(0.08)), cy: rows * 0.25, rx: cols * 0.21, ry: rows * 0.15 },
+                        { cx: cols * (0.63 + jitter(0.05)), cy: rows * 0.49, rx: cols * 0.17, ry: rows * 0.15 },
+                        { cx: cols * (0.34 + jitter(0.05)), cy: rows * 0.53, rx: cols * 0.17, ry: rows * 0.15 },
+                        { cx: cols * (0.54 + jitter(0.08)), cy: rows * 0.76, rx: cols * 0.21, ry: rows * 0.15 }
+                    ];
+                } else if (pattern === 2) {
+                    nodes = [
+                        { cx: cols * (0.24 + jitter(0.02)), cy: rows * (0.33 + jitter(0.05)), rx: cols * 0.14, ry: rows * 0.18 },
+                        { cx: cols * (0.50 + jitter(0.02)), cy: rows * (0.50 + jitter(0.03)), rx: cols * 0.18, ry: rows * 0.24 },
+                        { cx: cols * (0.76 + jitter(0.02)), cy: rows * (0.32 + jitter(0.05)), rx: cols * 0.14, ry: rows * 0.17 },
+                        { cx: cols * (0.75 + jitter(0.02)), cy: rows * (0.69 + jitter(0.05)), rx: cols * 0.14, ry: rows * 0.18 },
+                        { cx: cols * (0.25 + jitter(0.02)), cy: rows * (0.69 + jitter(0.05)), rx: cols * 0.13, ry: rows * 0.17 }
+                    ];
+                } else {
+                    const count = floor >= 29 ? 5 : 4;
+                    for (let i = 0; i < count; i++) {
+                        const t = count === 1 ? 0.5 : i / (count - 1);
+                        const zig = (i % 2 === 0 ? 0.36 : 0.64) + jitter(0.04);
+                        nodes.push({
+                            cx: cols * (0.21 + t * 0.58 + jitter(0.015)),
+                            cy: rows * zig,
+                            rx: cols * (0.14 + Math.random() * 0.02),
+                            ry: rows * (0.19 + Math.random() * 0.03)
+                        });
+                    }
+                }
+
+                nodes = nodes.map(n => ({
+                    cx: flipX ? cols - n.cx : n.cx,
+                    cy: flipY ? rows - n.cy : n.cy,
+                    rx: n.rx,
+                    ry: n.ry
+                }));
+
+                for (const node of nodes) {
+                    stampBlob(node.cx, node.cy, node.rx, node.ry, Math.random() * Math.PI * 2);
+                }
+
+                for (let i = 0; i < nodes.length; i++) {
+                    for (let j = i + 1; j < nodes.length; j++) {
+                        const dist = Math.hypot(nodes[i].cx - nodes[j].cx, nodes[i].cy - nodes[j].cy);
+                        if (dist < Math.max(cols, rows) * 0.48) {
+                            carveGapBetween(nodes[i], nodes[j]);
+                        }
+                    }
+                }
+
+                function findTileNear(cx, cy, maxR = 5) {
+                    const sc = clamp(Math.round(cx), 2, cols - 3);
+                    const sr = clamp(Math.round(cy), 2, rows - 3);
+                    for (let rad = 0; rad <= maxR; rad++) {
+                        for (let dr = -rad; dr <= rad; dr++) {
+                            for (let dc = -rad; dc <= rad; dc++) {
+                                const r = sr + dr;
+                                const c = sc + dc;
+                                if (r > 1 && r < rows - 2 && c > 1 && c < cols - 2 && grid[r][c] === '.') {
+                                    return { c, r };
+                                }
+                            }
+                        }
+                    }
+                    return null;
+                }
+
+                const startNode = nodes[0];
+                const exitNode = nodes[nodes.length - 1];
+                const startTile = findTileNear(startNode.cx, startNode.cy, 6);
+                const exitTile = findTileNear(exitNode.cx, exitNode.cy, 6);
+
+                if (startTile && exitTile) {
+                    const blockBudget = randInt(4, 9);
+                    for (let b = 0; b < blockBudget; b++) {
+                        const rc = randInt(2, cols - 3);
+                        const rr = randInt(2, rows - 3);
+                        if (grid[rr][rc] !== '.') continue;
+                        if (Math.hypot(rc - startTile.c, rr - startTile.r) < 2.6) continue;
+                        if (Math.hypot(rc - exitTile.c, rr - exitTile.r) < 2.6) continue;
+                        grid[rr][rc] = '#';
+                    }
+                }
+
+                return { grid, islandGrid, startTile, exitTile };
             }
 
             function isArenaConnected(grid, startC, startR, targetC, targetR) {
@@ -1685,18 +1765,21 @@
                 if (floorCells.length === 0) return iceGrid;
 
                 const depth = floor - 3;
-                const patchCount = Math.min(7, 2 + Math.floor(depth * 0.55));
-                const targetPatchSize = Math.min(18, 6 + Math.floor(depth * 1.1));
+                const patchCount = Math.min(4, 2 + Math.floor(depth * 0.25));
+                const targetPatchSize = Math.min(8, 5 + Math.floor(depth * 0.35));
+                const maxTotalIceTiles = Math.min(26, Math.floor(floorCells.length * 0.12));
+                let totalIceTiles = 0;
                 const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-                for (let p = 0; p < patchCount; p++) {
+                for (let p = 0; p < patchCount && totalIceTiles < maxTotalIceTiles; p++) {
                     const seed = floorCells[randInt(0, floorCells.length - 1)];
                     if (iceGrid[seed.r][seed.c]) continue;
                     const patch = [{ r: seed.r, c: seed.c }];
                     iceGrid[seed.r][seed.c] = true;
+                    totalIceTiles++;
 
                     let guard = 0;
-                    while (patch.length < targetPatchSize && guard < targetPatchSize * 8) {
+                    while (patch.length < targetPatchSize && totalIceTiles < maxTotalIceTiles && guard < targetPatchSize * 8) {
                         guard++;
                         const base = patch[randInt(0, patch.length - 1)];
                         const d = dirs[randInt(0, dirs.length - 1)];
@@ -1705,6 +1788,7 @@
                         if (nr > 0 && nr < rows - 1 && nc > 0 && nc < cols - 1 && grid[nr][nc] === '.' && !iceGrid[nr][nc]) {
                             iceGrid[nr][nc] = true;
                             patch.push({ r: nr, c: nc });
+                            totalIceTiles++;
                         }
                     }
                 }
@@ -1778,15 +1862,6 @@
                             patch.push({ r: nr, c: nc });
                         }
                     }
-
-                    const testGrid = grid.map((rowArr, rr) =>
-                        rowArr.map((cell, cc) => (voidGrid[rr][cc] ? '#' : cell))
-                    );
-                    if (!isArenaConnected(testGrid, startTile.c, startTile.r, exitTile.c, exitTile.r)) {
-                        for (const cell of patch) {
-                            voidGrid[cell.r][cell.c] = false;
-                        }
-                    }
                 }
                 return voidGrid;
             }
@@ -1802,9 +1877,104 @@
                 return Math.abs(x - cx) <= TILE * 0.36 && Math.abs(y - cy) <= TILE * 0.36;
             }
 
+            function isSafeGroundSpot(x, y) {
+                if (typeof x !== 'number' || typeof y !== 'number' || Number.isNaN(x) || Number.isNaN(y)) return false;
+                if (x < 0 || x > state.worldW || y < 0 || y > state.worldH) return false;
+                const col = clamp(Math.floor(x / TILE), 0, state.cols - 1);
+                const row = clamp(Math.floor(y / TILE), 0, state.rows - 1);
+                const cell = state.grid[row]?.[col];
+                if (cell !== '.') return false;
+                if (state.voidGrid[row] && state.voidGrid[row][col]) return false;
+                if (state.noBoundaryMode && !state.inBasement) {
+                    const hasOpenNeighbor =
+                        state.grid[row - 1]?.[col] !== '.' ||
+                        state.grid[row + 1]?.[col] !== '.' ||
+                        state.grid[row]?.[col - 1] !== '.' ||
+                        state.grid[row]?.[col + 1] !== '.';
+                    if (hasOpenNeighbor) return false;
+                }
+                return true;
+            }
+
+            function findNearestSafeGround(x, y) {
+                if (isSafeGroundSpot(x, y)) {
+                    return { x, y };
+                }
+
+                let best = null;
+                let bestDist = Infinity;
+                for (let r = 1; r < state.rows - 1; r++) {
+                    for (let c = 1; c < state.cols - 1; c++) {
+                        if (state.grid[r]?.[c] !== '.') continue;
+                        if (state.voidGrid[r]?.[c]) continue;
+                        if (state.noBoundaryMode && !state.inBasement) {
+                            const nearEdge =
+                                state.grid[r - 1]?.[c] !== '.' ||
+                                state.grid[r + 1]?.[c] !== '.' ||
+                                state.grid[r]?.[c - 1] !== '.' ||
+                                state.grid[r]?.[c + 1] !== '.';
+                            if (nearEdge) continue;
+                        }
+                        const cx = (c + 0.5) * TILE;
+                        const cy = (r + 0.5) * TILE;
+                        const d = Math.hypot(cx - x, cy - y);
+                        if (d < bestDist) {
+                            bestDist = d;
+                            best = { x: cx, y: cy };
+                        }
+                    }
+                }
+
+                if (!best) {
+                    for (let r = 1; r < state.rows - 1; r++) {
+                        for (let c = 1; c < state.cols - 1; c++) {
+                            if (state.grid[r]?.[c] !== '.') continue;
+                            if (state.voidGrid[r]?.[c]) continue;
+                            const cx = (c + 0.5) * TILE;
+                            const cy = (r + 0.5) * TILE;
+                            const d = Math.hypot(cx - x, cy - y);
+                            if (d < bestDist) {
+                                bestDist = d;
+                                best = { x: cx, y: cy };
+                            }
+                        }
+                    }
+                }
+
+                return best;
+            }
+
             function killPlayerByVoid(x, y) {
                 if (state.mode !== 'playing') return;
+                if (state.godMode) {
+                    spawnPopup(x, y - 14, 'GOD MODE: VOID SAVED', '#facc15');
+                    return;
+                }
                 const p = state.player;
+                if (state.voidShields > 0) {
+                    state.voidShields -= 1;
+                    const nearestFloor = findNearestSafeGround(x, y);
+                    const destX = nearestFloor ? nearestFloor.x : p.x;
+                    const destY = nearestFloor ? nearestFloor.y : p.y;
+                    spawnParticles(x, y, '#c084fc', 16, 130);
+                    p.x = destX;
+                    p.y = destY;
+                    p.safeX = destX;
+                    p.safeY = destY;
+                    p.vx = 0;
+                    p.vy = 0;
+                    p.dashTimer = 0;
+                    p.slidingOnIce = false;
+                    p.invulnTimer = Math.max(p.invulnTimer, 1.15);
+                    resolveWallCollisions(p);
+                    syncCamera(true);
+                    addShake(0.18, 5);
+                    spawnParticles(p.x, p.y, '#c084fc', 14, 115);
+                    spawnPopup(p.x, p.y - 16, `VOID SHIELD! (${state.voidShields} LEFT)`, '#c084fc');
+                    audioEngine.sfxDash();
+                    updateHUD();
+                    return;
+                }
                 p.hp = 0;
                 clearRoundTempHp();
                 addShake(0.32, 9);
@@ -1832,7 +2002,7 @@
                     openSpots.length,
                     Math.min(5, 1 + Math.floor(depthBeyondFive * 0.65) + (Math.random() < 0.4 ? 1 : 0))
                 );
-                const statueTypes = ['protection', 'greed', 'expansion'];
+                const statueTypes = ['protection', 'greed', 'expansion', 'void_protection'];
                 for (let i = 0; i < desiredCount; i++) {
                     const spot = openSpots.pop();
                     if (!spot) break;
@@ -1848,7 +2018,33 @@
                 }
             }
 
+            function captureBaseExpansionSnapshot() {
+                return {
+                    cols: state.cols,
+                    rows: state.rows,
+                    worldW: state.worldW,
+                    worldH: state.worldH,
+                    grid: state.grid.map(row => [...row]),
+                    iceGrid: state.iceGrid.map(row => [...row]),
+                    voidGrid: state.voidGrid.map(row => [...row]),
+                    expandedGrid: state.expandedGrid.map(row => [...row]),
+                    exit: { ...state.exit },
+                    basements: state.basements.map(b => ({ ...b })),
+                    coins: state.coins.map(c => ({ ...c })),
+                    enemies: state.enemies.map(e => ({ ...e })),
+                    hazards: state.hazards.map(h => ({ ...h })),
+                    projectiles: state.projectiles.map(pr => ({ ...pr })),
+                    statues: state.statues.map(st => ({ ...st })),
+                    pylons: state.pylons.map(py => ({ ...py })),
+                    exitUnlocked: state.exitUnlocked
+                };
+            }
+
             function activateExpansionStatue(statue) {
+                if (!state.baseExpansionSnapshot) {
+                    state.baseExpansionSnapshot = captureBaseExpansionSnapshot();
+                }
+
                 const padC = 3;
                 const padR = 2;
                 const oldCols = state.cols;
@@ -1866,10 +2062,10 @@
                         nextGrid[r + padR][c + padC] = state.grid[r][c];
                         nextIceGrid[r + padR][c + padC] = Boolean(state.iceGrid[r] && state.iceGrid[r][c]);
                         nextVoidGrid[r + padR][c + padC] = Boolean(state.voidGrid[r] && state.voidGrid[r][c]);
+                        nextExpandedGrid[r + padR][c + padC] = Boolean(state.expandedGrid[r] && state.expandedGrid[r][c]);
                     }
                 }
 
-                // Open the outer border walls of the old arena while keeping interior pillars intact
                 for (let r = 0; r < oldRows; r++) {
                     for (let c = 0; c < oldCols; c++) {
                         if (state.grid[r][c] !== '#') continue;
@@ -1927,7 +2123,7 @@
                             }
                             if (nearFloor) break;
                         }
-                        if (nearFloor) {
+                        if (nearFloor && !state.noBoundaryMode) {
                             nextGrid[r][c] = '#';
                             nextExpandedGrid[r][c] = true;
                         }
@@ -1987,6 +2183,10 @@
                     st.x += offsetX;
                     st.y += offsetY;
                 }
+                for (const py of state.pylons) {
+                    py.x += offsetX;
+                    py.y += offsetY;
+                }
 
                 const expandedSpots = [];
                 for (let r = 1; r < newRows - 1; r++) {
@@ -2005,7 +2205,6 @@
                     [expandedSpots[i], expandedSpots[j]] = [expandedSpots[j], expandedSpots[i]];
                 }
 
-                // Spawn random obstacles (# blocks and ^ spikes) inside the newly expanded area
                 const obstacleBudget = Math.min(Math.floor(expandedSpots.length * 0.22), 7);
                 for (let i = 0; i < obstacleBudget && expandedSpots.length > 0; i++) {
                     const obSpot = expandedSpots.pop();
@@ -2030,61 +2229,67 @@
                     state.coins.push({ x: sp.x, y: sp.y, radius: 8, bobPhase: Math.random() * Math.PI * 2 });
                 }
 
+                state.expansionStacks += 1;
                 state.expansionMaxTimer = 9.0;
                 state.expansionTimer = 9.0;
                 state.expansionCracking = false;
                 spawnParticles(statue.x, statue.y, '#38bdf8', 18, 130);
-                spawnPopup(statue.x, statue.y - 16, 'MAP EXPANDED! (9s)', '#38bdf8');
+                spawnPopup(statue.x, statue.y - 16, `MAP EXPANDED! (x${state.expansionStacks})`, '#38bdf8');
                 syncCamera(true);
             }
 
             function collapseExpandedMap() {
-                const padC = 3;
-                const padR = 2;
-                const innerMinC = padC;
-                const innerMaxC = state.cols - padC - 1;
-                const innerMinR = padR;
-                const innerMaxR = state.rows - padR - 1;
-
-                for (let r = 0; r < state.rows; r++) {
-                    for (let c = 0; c < state.cols; c++) {
-                        if (state.expandedGrid[r] && state.expandedGrid[r][c]) {
-                            state.grid[r][c] = ' ';
-                            if (state.iceGrid[r]) state.iceGrid[r][c] = false;
-                            if (state.voidGrid[r]) state.voidGrid[r][c] = false;
-                            state.expandedGrid[r][c] = false;
-                        }
-                    }
+                const snap = state.baseExpansionSnapshot;
+                if (!snap) {
+                    state.expansionTimer = 0;
+                    state.expansionMaxTimer = 0;
+                    state.expansionCracking = false;
+                    state.expansionStacks = 0;
+                    return;
                 }
 
-                for (let r = 1; r < state.rows - 1; r++) {
-                    for (let c = 1; c < state.cols - 1; c++) {
-                        if (state.grid[r][c] !== ' ') continue;
-                        let touchesFloor = false;
-                        for (let dr = -1; dr <= 1; dr++) {
-                            for (let dc = -1; dc <= 1; dc++) {
-                                const nr = r + dr;
-                                const nc = c + dc;
-                                if (nr >= 0 && nr < state.rows && nc >= 0 && nc < state.cols && state.grid[nr][nc] === '.') {
-                                    touchesFloor = true;
-                                    break;
-                                }
-                            }
-                            if (touchesFloor) break;
-                        }
-                        if (touchesFloor) {
-                            state.grid[r][c] = '#';
-                        }
-                    }
-                }
+                const dxShift = state.worldW - snap.worldW;
+                const dyShift = state.worldH - snap.worldH;
+                const offsetX = dxShift * 0.5;
+                const offsetY = dyShift * 0.5;
 
-                const pCol = clamp(Math.floor(state.player.x / TILE), innerMinC + 1, innerMaxC - 1);
-                const pRow = clamp(Math.floor(state.player.y / TILE), innerMinR + 1, innerMaxR - 1);
-                if (state.grid[pRow][pCol] !== '.') {
+                state.cols = snap.cols;
+                state.rows = snap.rows;
+                state.worldW = snap.worldW;
+                state.worldH = snap.worldH;
+                state.grid = snap.grid.map(row => [...row]);
+                state.iceGrid = snap.iceGrid.map(row => [...row]);
+                state.voidGrid = snap.voidGrid.map(row => [...row]);
+                state.expandedGrid = snap.expandedGrid.map(row => [...row]);
+                state.exit = { ...snap.exit };
+                state.basements = snap.basements.map(b => ({ ...b }));
+                state.coins = snap.coins.map(c => ({ ...c }));
+                state.enemies = snap.enemies.map(e => ({ ...e }));
+                state.hazards = snap.hazards.map(h => ({ ...h }));
+                state.projectiles = snap.projectiles.map(pr => ({ ...pr }));
+
+                const restoredStatues = snap.statues.map(st => ({ ...st }));
+                for (let i = 0; i < restoredStatues.length && i < state.statues.length; i++) {
+                    restoredStatues[i].activated = state.statues[i].activated;
+                }
+                state.statues = restoredStatues;
+
+                const restoredPylons = (snap.pylons || []).map(py => ({ ...py }));
+                for (let i = 0; i < restoredPylons.length && i < state.pylons.length; i++) {
+                    restoredPylons[i].activated = state.pylons[i].activated;
+                }
+                state.pylons = restoredPylons;
+                state.exitUnlocked = state.pylons.length === 0 || state.pylons.every(py => py.activated);
+
+                state.player.x = clamp(state.player.x - offsetX, state.player.radius, state.worldW - state.player.radius);
+                state.player.y = clamp(state.player.y - offsetY, state.player.radius, state.worldH - state.player.radius);
+                const pCol = clamp(Math.floor(state.player.x / TILE), 0, state.cols - 1);
+                const pRow = clamp(Math.floor(state.player.y / TILE), 0, state.rows - 1);
+                if (state.grid[pRow]?.[pCol] !== '.') {
                     let bestSpot = null;
                     let bestDist = Infinity;
-                    for (let r = innerMinR + 1; r < innerMaxR; r++) {
-                        for (let c = innerMinC + 1; c < innerMaxC; c++) {
+                    for (let r = 1; r < state.rows - 1; r++) {
+                        for (let c = 1; c < state.cols - 1; c++) {
                             if (state.grid[r][c] === '.' && !(state.voidGrid[r] && state.voidGrid[r][c])) {
                                 const cx = (c + 0.5) * TILE;
                                 const cy = (r + 0.5) * TILE;
@@ -2103,32 +2308,25 @@
                 }
                 resolveWallCollisions(state.player);
 
-                for (let i = state.coins.length - 1; i >= 0; i--) {
-                    const c = state.coins[i];
-                    const cc = clamp(Math.floor(c.x / TILE), 0, state.cols - 1);
-                    const cr = clamp(Math.floor(c.y / TILE), 0, state.rows - 1);
-                    if (state.grid[cr][cc] !== '.') {
-                        state.coins.splice(i, 1);
-                    }
+                for (const pt of state.particles) {
+                    pt.x -= offsetX;
+                    pt.y -= offsetY;
                 }
-                for (let i = state.hazards.length - 1; i >= 0; i--) {
-                    const hz = state.hazards[i];
-                    if (!state.grid[hz.row] || state.grid[hz.row][hz.col] !== '.') {
-                        state.hazards.splice(i, 1);
-                    }
+                for (const pop of state.popups) {
+                    pop.x -= offsetX;
+                    pop.y -= offsetY;
                 }
-                for (const e of state.enemies) {
-                    const ec = clamp(Math.floor(e.x / TILE), innerMinC + 1, innerMaxC - 1);
-                    const er = clamp(Math.floor(e.y / TILE), innerMinR + 1, innerMaxR - 1);
-                    if (state.grid[er][ec] !== '.') {
-                        e.x = (ec + 0.5) * TILE;
-                        e.y = (er + 0.5) * TILE;
-                    }
+                for (const gh of state.ghosts) {
+                    gh.x -= offsetX;
+                    gh.y -= offsetY;
                 }
 
+                state.baseExpansionSnapshot = null;
+                state.expansionStacks = 0;
                 state.expansionTimer = 0;
                 state.expansionMaxTimer = 0;
                 state.expansionCracking = false;
+                syncCamera(true);
                 addShake(0.26, 6);
                 spawnParticles(state.player.x, state.player.y, '#94a3b8', 16, 120);
                 spawnPopup(state.player.x, state.player.y - 16, 'EXPANSION COLLAPSED!', '#94a3b8');
@@ -2145,6 +2343,17 @@
                     state.player.hp += 1;
                     spawnParticles(statue.x, statue.y, '#34d399', 16, 125);
                     spawnPopup(statue.x, statue.y - 16, 'PROTECTION: +1 ROUND HP', '#34d399');
+                    updateHUD();
+                } else if (statue.type === 'void_protection') {
+                    if (state.voidShields < VOID_SHIELD_MAX) {
+                        state.voidShields = Math.min(VOID_SHIELD_MAX, state.voidShields + 1);
+                        spawnParticles(statue.x, statue.y, '#c084fc', 16, 125);
+                        spawnPopup(statue.x, statue.y - 16, `VOID PROTECTION: +1 SHIELD (${state.voidShields}/${VOID_SHIELD_MAX})`, '#c084fc');
+                    } else {
+                        state.gold += 25;
+                        spawnParticles(statue.x, statue.y, '#fbbf24', 14, 110);
+                        spawnPopup(statue.x, statue.y - 16, 'VOID SHIELDS FULL! +25G', '#fbbf24');
+                    }
                     updateHUD();
                 } else if (statue.type === 'greed') {
                     state.statueGreedMult = Number((state.statueGreedMult + 0.30).toFixed(2));
@@ -2184,6 +2393,7 @@
                         if (Math.hypot(cx - state.player.x, cy - state.player.y) < TILE * 2.1) continue;
                         if (Math.hypot(cx - state.exit.x, cy - state.exit.y) < TILE * 1.8) continue;
                         if (state.basements.some(b => Math.hypot(cx - b.x, cy - b.y) < TILE * 1.8)) continue;
+                        if (state.pylons.some(py => Math.hypot(cx - py.x, cy - py.y) < TILE * 1.6)) continue;
                         if (state.voidGrid[r] && state.voidGrid[r][c]) continue;
                         if (state.coins.some(coin => Math.hypot(cx - coin.x, cy - coin.y) < TILE * 1.1)) continue;
                         if (state.hazards.some(hz => hz.col === c && hz.row === r)) continue;
@@ -2315,6 +2525,10 @@
             }
 
             function resolveWallCollisions(entity) {
+                if (state.noBoundaryMode && !state.inBasement && entity === state.player) {
+                    return;
+                }
+
                 const r = entity.radius;
                 entity.x = clamp(entity.x, r, state.worldW - r);
                 entity.y = clamp(entity.y, r, state.worldH - r);
@@ -2366,7 +2580,13 @@
                 clearRoundTempHp();
                 state.statueGreedMult = 0;
                 state.expandedGrid = [];
+                state.baseExpansionSnapshot = null;
+                state.expansionStacks = 0;
+                state.islandGrid = [];
+                state.noBoundaryMode = state.floor >= 25;
                 state.statues = [];
+                state.pylons = [];
+                state.exitUnlocked = true;
                 state.expansionTimer = 0;
                 state.expansionMaxTimer = 0;
                 state.expansionCracking = false;
@@ -2389,6 +2609,23 @@
 
                 let valid = false;
                 let attempts = 0;
+
+                if (state.noBoundaryMode) {
+                    const islandLayout = buildFloatingIslandsLayout(state.cols, state.rows, state.floor);
+                    if (islandLayout.startTile && islandLayout.exitTile) {
+                        state.grid = islandLayout.grid;
+                        state.islandGrid = islandLayout.islandGrid;
+                        state.iceGrid = carveIcePatches(state.grid, state.floor);
+                        state.voidGrid = carveVoidPits(state.grid, state.iceGrid, state.floor, islandLayout.startTile, islandLayout.exitTile);
+                        state.player.x = (islandLayout.startTile.c + 0.5) * TILE;
+                        state.player.y = (islandLayout.startTile.r + 0.5) * TILE;
+                        state.player.spawnX = state.player.x;
+                        state.player.spawnY = state.player.y;
+                        state.exit.x = (islandLayout.exitTile.c + 0.5) * TILE;
+                        state.exit.y = (islandLayout.exitTile.r + 0.5) * TILE;
+                        valid = true;
+                    }
+                }
 
                 while (!valid && attempts < 100) {
                     attempts++;
@@ -2439,6 +2676,10 @@
                         state.voidGrid = carveVoidPits(grid, state.iceGrid, state.floor, startTile, bestExit);
                         state.player.x = (startTile.c + 0.5) * TILE;
                         state.player.y = (startTile.r + 0.5) * TILE;
+                        state.player.spawnX = state.player.x;
+                        state.player.spawnY = state.player.y;
+                        state.player.safeX = state.player.x;
+                        state.player.safeY = state.player.y;
                         state.exit.x = (bestExit.c + 0.5) * TILE;
                         state.exit.y = (bestExit.r + 0.5) * TILE;
                         valid = true;
@@ -2459,6 +2700,10 @@
                     state.voidGrid = carveVoidPits(state.grid, state.iceGrid, state.floor, { c: 2, r: 7 }, { c: 19, r: 7 });
                     state.player.x = 2.5 * TILE;
                     state.player.y = 7 * TILE;
+                    state.player.spawnX = state.player.x;
+                    state.player.spawnY = state.player.y;
+                    state.player.safeX = state.player.x;
+                    state.player.safeY = state.player.y;
                     state.exit.x = 19.5 * TILE;
                     state.exit.y = 7 * TILE;
                 }
@@ -2486,12 +2731,19 @@
                 state.particles = [];
                 state.popups = [];
                 state.ghosts = [];
+                state.pylonAllFlashTimer = 0;
 
                 const openSpots = [];
                 for (let r = 1; r < state.rows - 1; r++) {
                     for (let c = 1; c < state.cols - 1; c++) {
                         if (state.grid[r][c] !== '.') continue;
                         if (state.voidGrid[r] && state.voidGrid[r][c]) continue;
+                        if (
+                            state.grid[r - 1]?.[c] !== '.' ||
+                            state.grid[r + 1]?.[c] !== '.' ||
+                            state.grid[r]?.[c - 1] !== '.' ||
+                            state.grid[r]?.[c + 1] !== '.'
+                        ) continue;
                         const cx = (c + 0.5) * TILE;
                         const cy = (r + 0.5) * TILE;
                         if (Math.hypot(cx - state.player.x, cy - state.player.y) > TILE * 3.2 &&
@@ -2506,14 +2758,27 @@
                     [openSpots[i], openSpots[j]] = [openSpots[j], openSpots[i]];
                 }
 
-                // Spawn Math.floor(floor / 5) basement entrances starting from Floor 5
                 const basementCount = Math.floor(state.floor / 5);
-                for (let b = 0; b < basementCount && openSpots.length > 4; b++) {
+                for (let b = 0; b < basementCount && openSpots.length > 0; b++) {
                     const bSpot = openSpots.pop();
                     state.basements.push({ x: bSpot.x, y: bSpot.y, radius: 15 });
                 }
 
-                // Spawn statues ('S') on Floor 5+ from remaining open spots
+                // Spawn pylons starting on Floor 15+ equal to (basements - 2)
+                state.pylons = [];
+                const pylonCount = state.floor >= 15 ? Math.max(0, state.basements.length - 2) : 0;
+                for (let pyIdx = 0; pyIdx < pylonCount && openSpots.length > 0; pyIdx++) {
+                    const pySpot = openSpots.pop();
+                    state.pylons.push({
+                        x: pySpot.x,
+                        y: pySpot.y,
+                        radius: 12,
+                        activated: false,
+                        pulsePhase: Math.random() * Math.PI * 2
+                    });
+                }
+                state.exitUnlocked = state.pylons.length === 0;
+
                 spawnFloorStatues(openSpots);
 
                 const greedBonusCoins = state.isGreedRound ? 6 + Math.min(4, Math.floor(state.floor * 0.4)) : 0;
@@ -2586,7 +2851,11 @@
                     iceGrid: state.iceGrid,
                     voidGrid: state.voidGrid,
                     expandedGrid: state.expandedGrid,
+                    baseExpansionSnapshot: state.baseExpansionSnapshot,
+                    expansionStacks: state.expansionStacks,
                     statues: state.statues,
+                    pylons: state.pylons,
+                    exitUnlocked: state.exitUnlocked,
                     expansionTimer: state.expansionTimer,
                     expansionMaxTimer: state.expansionMaxTimer,
                     expansionCracking: state.expansionCracking,
@@ -2607,25 +2876,92 @@
                 state.worldW = state.cols * TILE;
                 state.worldH = state.rows * TILE;
 
-                const grid = buildIrregularShapeMask(state.cols, state.rows, state.floor);
-                const floors = [];
-                for (let r = 1; r < state.rows - 1; r++) {
-                    for (let c = 1; c < state.cols - 1; c++) {
-                        if (grid[r][c] === '.') floors.push({ c, r });
+                let grid = null;
+                let startTile = null;
+                let exitTile = null;
+                let floors = [];
+
+                for (let attempt = 0; attempt < 40; attempt++) {
+                    const candidate = buildIrregularShapeMask(state.cols, state.rows, Math.min(12, state.floor));
+                    const openCells = [];
+                    for (let r = 1; r < state.rows - 1; r++) {
+                        for (let c = 1; c < state.cols - 1; c++) {
+                            if (candidate[r][c] === '.') openCells.push({ c, r });
+                        }
+                    }
+                    if (openCells.length < 22) continue;
+
+                    const pillarCount = Math.min(Math.floor(openCells.length * 0.1), 7);
+                    for (let i = 0; i < pillarCount; i++) {
+                        const pSpot = openCells[randInt(0, openCells.length - 1)];
+                        candidate[pSpot.r][pSpot.c] = '#';
+                    }
+
+                    const validCells = [];
+                    for (let r = 1; r < state.rows - 1; r++) {
+                        for (let c = 1; c < state.cols - 1; c++) {
+                            if (candidate[r][c] === '.') validCells.push({ c, r });
+                        }
+                    }
+                    if (validCells.length < 16) continue;
+
+                    const sTile = validCells[randInt(0, validCells.length - 1)];
+                    let eTile = null;
+                    let bestDist = -1;
+                    for (const cell of validCells) {
+                        const d = Math.hypot(cell.c - sTile.c, cell.r - sTile.r);
+                        if (d > bestDist && isArenaConnected(candidate, sTile.c, sTile.r, cell.c, cell.r)) {
+                            bestDist = d;
+                            eTile = cell;
+                        }
+                    }
+
+                    if (eTile && bestDist >= 4) {
+                        grid = candidate;
+                        startTile = sTile;
+                        exitTile = eTile;
+                        floors = validCells.filter(cell =>
+                            !(cell.c === sTile.c && cell.r === sTile.r) &&
+                            !(cell.c === eTile.c && cell.r === eTile.r) &&
+                            isArenaConnected(candidate, sTile.c, sTile.r, cell.c, cell.r)
+                        );
+                        break;
                     }
                 }
+
+                if (!grid) {
+                    grid = Array.from({ length: state.rows }, (_, r) =>
+                        Array.from({ length: state.cols }, (_, c) =>
+                            (r === 0 || r === state.rows - 1 || c === 0 || c === state.cols - 1) ? '#' : '.'
+                        )
+                    );
+                    startTile = { c: 2, r: Math.floor(state.rows / 2) };
+                    exitTile = { c: state.cols - 3, r: Math.floor(state.rows / 2) };
+                    floors = [];
+                    for (let r = 1; r < state.rows - 1; r++) {
+                        for (let c = 1; c < state.cols - 1; c++) {
+                            if ((c !== startTile.c || r !== startTile.r) && (c !== exitTile.c || r !== exitTile.r)) {
+                                floors.push({ c, r });
+                            }
+                        }
+                    }
+                }
+
                 for (let i = floors.length - 1; i > 0; i--) {
                     const j = Math.floor(Math.random() * (i + 1));
                     [floors[i], floors[j]] = [floors[j], floors[i]];
                 }
 
-                const startTile = floors.pop() || { c: 3, r: 5 };
-                const exitTile = floors.pop() || { c: state.cols - 4, r: 5 };
                 state.grid = grid;
-                state.iceGrid = carveIcePatches(grid, state.floor);
-                state.voidGrid = [];
+                state.iceGrid = carveIcePatches(grid, Math.min(8, state.floor));
+                state.voidGrid = Array.from({ length: state.rows }, () => Array(state.cols).fill(false));
+                state.islandGrid = [];
                 state.expandedGrid = [];
+                state.baseExpansionSnapshot = null;
+                state.expansionStacks = 0;
                 state.statues = [];
+                state.pylons = [];
+                state.exitUnlocked = true;
                 state.expansionTimer = 0;
                 state.expansionMaxTimer = 0;
                 state.expansionCracking = false;
@@ -2680,7 +3016,11 @@
                 state.iceGrid = snap.iceGrid || [];
                 state.voidGrid = snap.voidGrid || [];
                 state.expandedGrid = snap.expandedGrid || [];
+                state.baseExpansionSnapshot = snap.baseExpansionSnapshot || null;
+                state.expansionStacks = snap.expansionStacks || 0;
                 state.statues = snap.statues || [];
+                state.pylons = snap.pylons || [];
+                state.exitUnlocked = snap.exitUnlocked !== undefined ? snap.exitUnlocked : (state.pylons.length === 0);
                 state.expansionTimer = snap.expansionTimer || 0;
                 state.expansionMaxTimer = snap.expansionMaxTimer || 0;
                 state.expansionCracking = Boolean(snap.expansionCracking);
@@ -2718,10 +3058,21 @@
                     }
                 }
                 if (hudHearts) hudHearts.innerHTML = heartsHtml;
+                if (hudVoidShields) {
+                    const cap = Math.max(VOID_SHIELD_MAX, state.voidShields);
+                    let shieldsHtml = '';
+                    for (let i = 0; i < cap; i++) {
+                        if (i < state.voidShields) {
+                            shieldsHtml += '<span class="shield-on">◈</span>';
+                        } else {
+                            shieldsHtml += '<span class="shield-off">◈</span>';
+                        }
+                    }
+                    hudVoidShields.innerHTML = shieldsHtml;
+                }
                 if (hudFloor) hudFloor.textContent = state.floor;
                 if (hudBestFloor) hudBestFloor.textContent = state.bestFloor;
                 if (hudGold) hudGold.textContent = state.gold;
-
                 if (hudMult) hudMult.textContent = getEffectiveGoldMult().toFixed(2);
                 if (hudScore) hudScore.textContent = state.score;
                 if (hudBest) hudBest.textContent = state.bestScore;
@@ -2821,7 +3172,8 @@
 
                 state.shopChoices.forEach((up, idx) => {
                     const lv = state.upgradeLevels[up.id] || 0;
-                    const isMaxed = typeof up.maxLevel === 'number' && lv >= up.maxLevel;
+                    const isAtCap = up.id === 'void_shield' && state.voidShields >= VOID_SHIELD_MAX;
+                    const isMaxed = isAtCap || (typeof up.maxLevel === 'number' && lv >= up.maxLevel);
                     const cost = getUpgradeCost(up);
                     const canAfford = !isMaxed && state.gold >= cost;
 
@@ -2850,7 +3202,8 @@
                 audioEngine.syncBgmForMode();
                 rollBetweenFloorCurse();
 
-                const shuffled = [...UPGRADE_POOL];
+                const availablePool = UPGRADE_POOL.filter(up => up.id !== 'void_shield' || state.floor >= 15);
+                const shuffled = [...availablePool];
                 for (let i = shuffled.length - 1; i > 0; i--) {
                     const j = Math.floor(Math.random() * (i + 1));
                     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
@@ -2903,6 +3256,9 @@
                 } else if (up.id === 'vitality') {
                     p.maxHp += 1;
                     p.hp += 1;
+                } else if (up.id === 'void_shield') {
+                    if (state.voidShields >= VOID_SHIELD_MAX) return;
+                    state.voidShields = Math.min(VOID_SHIELD_MAX, state.voidShields + 1);
                 }
 
                 audioEngine.sfxCoin();
@@ -2946,7 +3302,8 @@
                     p.dashDirY = dy / len;
                 }
 
-                p.dashTimer = p.dashDuration + getPlatingDashBonus();
+                p.dashSpeed = 620;
+                p.dashTimer = 0.19 + getPlatingDashBonus();
                 p.dashCooldown = getEffectiveDashCooldownMax();
                 p.ghostTimer = 0;
                 p.slidingOnIce = false;
@@ -2980,6 +3337,10 @@
 
             function damagePlayer(sourceX, sourceY, label = '-1 HP') {
                 if (state.mode !== 'playing') return;
+                if (state.godMode) {
+                    spawnPopup(state.player.x, state.player.y - 14, 'GOD MODE', '#facc15');
+                    return;
+                }
                 const p = state.player;
                 if (p.invulnTimer > 0 || p.dashTimer > 0) return;
 
@@ -3034,6 +3395,7 @@
                 state.gold = 0;
                 state.coinMult = 1;
                 state.score = 0;
+                state.voidShields = 0;
                 state.floorElapsed = 0;
                 state.roundGraceTimer = 2.4;
                 state.obstacleSpawnTimer = 3.2;
@@ -3043,8 +3405,7 @@
                 state.spikeRainSpawnTimer = state.floor >= 7 ? randInt(6, 10) : 999;
                 state.rainDrops = [];
                 state.hazards = [];
-                state.upgradeLevels = { speed: 0, greed: 0, dash: 0, vitality: 0, plating: 0, nova: 0 };
-                state.activeCurse = null;
+                state.upgradeLevels = { speed: 0, greed: 0, dash: 0, vitality: 0, plating: 0, nova: 0, void_shield: 0 };
                 state.isGreaterCurse = false;
                 state.enemySpeedMult = 1;
                 state.dashCdCurseMult = 1;
@@ -3107,6 +3468,10 @@
                     state.shakeTime = Math.max(0, state.shakeTime - dt);
                 }
 
+                if (state.pylonAllFlashTimer > 0) {
+                    state.pylonAllFlashTimer = Math.max(0, state.pylonAllFlashTimer - dt);
+                }
+
                 if (p.invulnTimer > 0) {
                     p.invulnTimer = Math.max(0, p.invulnTimer - dt);
                 }
@@ -3115,7 +3480,6 @@
                     p.dashCooldown = Math.max(0, p.dashCooldown - dt);
                 }
 
-                // Expansion statue countdown & collapse
                 if (state.expansionTimer > 0) {
                     state.expansionTimer = Math.max(0, state.expansionTimer - dt);
                     state.expansionCracking = state.expansionTimer <= 2.5;
@@ -3129,7 +3493,6 @@
                     }
                 }
 
-                // Dynamic obstacle spawning
                 if (!state.inBasement && state.roundGraceTimer <= 0) {
                     state.obstacleSpawnTimer -= dt * (state.obstacleRateMult || 1);
                     if (state.obstacleSpawnTimer <= 0) {
@@ -3139,7 +3502,6 @@
                     }
                 }
 
-                // Spike cycle update
                 for (const hz of state.hazards) {
                     hz.cycleTimer -= dt;
                     if (hz.cycleTimer <= 0) {
@@ -3148,7 +3510,6 @@
                     }
                 }
 
-                // Player movement / dash / ice sliding
                 let moveX = 0;
                 let moveY = 0;
                 if (keys['KeyW'] || keys['ArrowUp']) moveY -= 1;
@@ -3235,16 +3596,34 @@
                     }
                 }
 
-                // Void Pit check (instakill unless dashing)
                 if (p.dashTimer <= 0 && isInVoidPit(p.x, p.y)) {
                     killPlayerByVoid(p.x, p.y);
                     return;
                 }
 
+                if (p.dashTimer <= 0 && state.floor >= 25 && !state.inBasement) {
+                    const col = clamp(Math.floor(p.x / TILE), 0, state.cols - 1);
+                    const row = clamp(Math.floor(p.y / TILE), 0, state.rows - 1);
+                    const cell = state.grid[row]?.[col];
+                    const outOfWorld =
+                        p.x < 0 ||
+                        p.x > state.worldW ||
+                        p.y < 0 ||
+                        p.y > state.worldH;
+                    if (outOfWorld || cell === ' ' || !cell) {
+                        killPlayerByVoid(p.x, p.y);
+                        return;
+                    }
+                }
+
+                if (p.dashTimer <= 0 && isSafeGroundSpot(p.x, p.y)) {
+                    p.safeX = p.x;
+                    p.safeY = p.y;
+                }
+
                 const speedMag = p.dashTimer > 0 ? p.dashSpeed : Math.hypot(p.vx, p.vy);
                 const isPlayerMoving = p.dashTimer > 0 || speedMag > 14;
 
-                // Clockwork Stalker (Floor 5+): must freeze within 3s or get instakilled
                 if (state.floor >= 5 && !state.inBasement) {
                     if (!state.stalker) {
                         state.stalkerSpawnTimer -= dt;
@@ -3273,29 +3652,33 @@
                             spawnPopup(p.x, p.y - 18, 'W VANISHED', '#fef08a');
                         } else if (state.stalker.timer <= 0) {
                             state.stalker = null;
-                            p.hp = 0;
-                            clearRoundTempHp();
-                            addShake(0.34, 10);
-                            spawnParticles(p.x, p.y, '#facc15', 22, 165);
-                            spawnPopup(p.x, p.y - 16, 'STALKER CAUGHT YOU!', '#f43f5e');
-                            audioEngine.sfxHit();
-                            state.mode = 'gameover';
-                            audioEngine.syncBgmForMode();
-                            saveRecords();
-                            updateHUD();
-                            modalTitle.textContent = 'CLAIMED BY THE CLOCKWORK STALKER';
-                            modalTitle.className = 'modal-title danger';
-                            modalSub.innerHTML = `Failed to stop before the timer expired on <b>Floor ${state.floor}</b> with <b>${state.score}</b> score &amp; <b>${state.gold}</b> gold (Best: ${state.bestScore} / Flr ${state.bestFloor}).`;
-                            startRestartBtn.textContent = 'PLAY AGAIN';
-                            runModal.classList.add('active');
-                            return;
+                            if (state.godMode) {
+                                state.stalkerSpawnTimer = randInt(9, 14);
+                                spawnPopup(p.x, p.y - 18, 'GOD MODE: STALKER BLOCKED', '#facc15');
+                            } else {
+                                p.hp = 0;
+                                clearRoundTempHp();
+                                addShake(0.34, 10);
+                                spawnParticles(p.x, p.y, '#facc15', 22, 165);
+                                spawnPopup(p.x, p.y - 16, 'STALKER CAUGHT YOU!', '#f43f5e');
+                                audioEngine.sfxHit();
+                                state.mode = 'gameover';
+                                audioEngine.syncBgmForMode();
+                                saveRecords();
+                                updateHUD();
+                                modalTitle.textContent = 'CLAIMED BY THE CLOCKWORK STALKER';
+                                modalTitle.className = 'modal-title danger';
+                                modalSub.innerHTML = `Failed to stop before the timer expired on <b>Floor ${state.floor}</b> with <b>${state.score}</b> score &amp; <b>${state.gold}</b> gold (Best: ${state.bestScore} / Flr ${state.bestFloor}).`;
+                                startRestartBtn.textContent = 'PLAY AGAIN';
+                                runModal.classList.add('active');
+                                return;
+                            }
                         }
                     }
                 } else {
                     state.stalker = null;
                 }
 
-                // Spike Rain (Floor 7+): rain warning + arrow to nearest basement, then 2-3s spikes (-0.5 HP/s outside basement)
                 if (state.floor >= 7 && !state.inBasement && state.basements.length > 0) {
                     if (!state.spikeRain) {
                         state.spikeRainSpawnTimer -= dt;
@@ -3319,7 +3702,7 @@
                             }
                         } else if (state.spikeRain.phase === 'raining') {
                             const insideBasement = state.basements.some(b => Math.hypot(p.x - b.x, p.y - b.y) <= b.radius + 6);
-                            if (!insideBasement && p.dashTimer <= 0) {
+                            if (!insideBasement && p.dashTimer <= 0 && !state.godMode) {
                                 state.spikeRain.hpDrainAccum += dt;
                                 if (state.spikeRain.hpDrainAccum >= 1.0) {
                                     state.spikeRain.hpDrainAccum -= 1.0;
@@ -3359,7 +3742,6 @@
                     state.spikeRain = null;
                 }
 
-                // Update rain streaks when warning or raining
                 const rainActive = Boolean(state.spikeRain);
                 if (rainActive) {
                     while (state.rainDrops.length < 70) {
@@ -3382,7 +3764,6 @@
                     state.rainDrops = [];
                 }
 
-                // Statues
                 for (const st of state.statues) {
                     st.pulsePhase += dt * 4;
                     if (!st.activated && Math.hypot(p.x - st.x, p.y - st.y) <= p.radius + st.radius + 2) {
@@ -3390,7 +3771,33 @@
                     }
                 }
 
-                // Coins
+                // Walk over pylons to activate them and unlock the floor exit once all are active
+                if (!state.inBasement && state.pylons.length > 0) {
+                    for (const py of state.pylons) {
+                        py.pulsePhase = (py.pulsePhase || 0) + dt * 4.5;
+                        py.rotPhase = (py.rotPhase || 0) + dt * (py.activated ? 1.4 : 3.2);
+                        if (!py.activated && Math.hypot(p.x - py.x, p.y - py.y) <= p.radius + py.radius + 2) {
+                            py.activated = true;
+                            spawnParticles(py.x, py.y, '#f472b6', 18, 135);
+                            const activeCount = state.pylons.filter(item => item.activated).length;
+                            const totalCount = state.pylons.length;
+                            if (activeCount >= totalCount) {
+                                state.exitUnlocked = true;
+                                state.pylonAllFlashMaxTimer = 0.65;
+                                state.pylonAllFlashTimer = 0.65;
+                                spawnParticles(state.exit.x, state.exit.y, '#10b981', 24, 155);
+                                audioEngine.sfxFloor();
+                                spawnPopup(py.x, py.y - 16, `ALL PYLONS (${activeCount}/${totalCount})! EXIT OPEN!`, '#10b981');
+                                spawnPopup(state.exit.x, state.exit.y - 18, 'EXIT REVEALED (>)', '#10b981');
+                            } else {
+                                audioEngine.sfxCoin();
+                                spawnPopup(py.x, py.y - 16, `PYLON ACTIVE (${activeCount}/${totalCount})`, '#f472b6');
+                            }
+                            updateHUD();
+                        }
+                    }
+                }
+
                 for (let i = state.coins.length - 1; i >= 0; i--) {
                     const c = state.coins[i];
                     c.bobPhase += dt * 4.2;
@@ -3410,7 +3817,6 @@
                     }
                 }
 
-                // Basement entrances ('v')
                 if (!state.inBasement && state.basements.length > 0) {
                     for (let bIdx = 0; bIdx < state.basements.length; bIdx++) {
                         const b = state.basements[bIdx];
@@ -3421,10 +3827,12 @@
                     }
                 }
 
-                // Exit ('>')
                 if (Math.hypot(p.x - state.exit.x, p.y - state.exit.y) <= p.radius + state.exit.radius) {
                     if (state.inBasement) {
                         exitBasementToFloor();
+                        return;
+                    }
+                    if (!state.exitUnlocked) {
                         return;
                     }
                     const frenzyGold = state.activeCurse && state.activeCurse.id === 'frenzy' ? 25 : 0;
@@ -3444,7 +3852,6 @@
                     return;
                 }
 
-                // Active spikes
                 if (state.roundGraceTimer <= 0 && p.dashTimer <= 0 && p.invulnTimer <= 0) {
                     for (const hz of state.hazards) {
                         if (hz.active && Math.hypot(p.x - hz.x, p.y - hz.y) <= p.radius + hz.radius - 2) {
@@ -3455,7 +3862,6 @@
                     }
                 }
 
-                // Enemies
                 const eSpeedMult = state.enemySpeedMult || 1;
                 for (const e of state.enemies) {
                     const toPx = p.x - e.x;
@@ -3565,7 +3971,6 @@
                     }
                 }
 
-                // Enemy projectiles
                 for (let i = state.projectiles.length - 1; i >= 0; i--) {
                     const pr = state.projectiles[i];
                     pr.x += pr.vx * dt;
@@ -3585,7 +3990,6 @@
                     }
                 }
 
-                // Ambient wind particles
                 const atmo = getFloorAtmosphere(state.floor);
                 for (const wp of state.windParticles) {
                     wp.phase += dt * 2.4;
@@ -3597,7 +4001,6 @@
                     if (wp.y > VIEW_H + 30) wp.y -= VIEW_H + 60;
                 }
 
-                // Ghosts, particles, popups
                 for (let i = state.ghosts.length - 1; i >= 0; i--) {
                     const gh = state.ghosts[i];
                     gh.life -= dt;
@@ -3642,7 +4045,6 @@
                 const minRow = clamp(Math.floor(state.camera.y / TILE) - 1, 0, state.rows - 1);
                 const maxRow = clamp(Math.ceil((state.camera.y + VIEW_H) / TILE) + 1, 0, state.rows - 1);
 
-                // Floor dots, ice patches, and void pits
                 ctx.font = '14px "Courier New", monospace';
                 for (let r = minRow; r <= maxRow; r++) {
                     for (let c = minCol; c <= maxCol; c++) {
@@ -3654,6 +4056,37 @@
                         const cy = (r + 0.5) * TILE;
 
                         if (cell === '.') {
+                            if (state.noBoundaryMode && !state.inBasement) {
+                                ctx.fillStyle = 'rgba(30, 41, 59, 0.34)';
+                                ctx.fillRect(tx + 1, ty + 1, TILE - 2, TILE - 2);
+                                ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
+                                ctx.lineWidth = 1.6;
+                                if (state.grid[r - 1]?.[c] !== '.') {
+                                    ctx.beginPath();
+                                    ctx.moveTo(tx, ty + 1);
+                                    ctx.lineTo(tx + TILE, ty + 1);
+                                    ctx.stroke();
+                                }
+                                if (state.grid[r + 1]?.[c] !== '.') {
+                                    ctx.beginPath();
+                                    ctx.moveTo(tx, ty + TILE - 1);
+                                    ctx.lineTo(tx + TILE, ty + TILE - 1);
+                                    ctx.stroke();
+                                }
+                                if (state.grid[r]?.[c - 1] !== '.') {
+                                    ctx.beginPath();
+                                    ctx.moveTo(tx + 1, ty);
+                                    ctx.lineTo(tx + 1, ty + TILE);
+                                    ctx.stroke();
+                                }
+                                if (state.grid[r]?.[c + 1] !== '.') {
+                                    ctx.beginPath();
+                                    ctx.moveTo(tx + TILE - 1, ty);
+                                    ctx.lineTo(tx + TILE - 1, ty + TILE);
+                                    ctx.stroke();
+                                }
+                            }
+
                             if (state.voidGrid[r] && state.voidGrid[r][c]) {
                                 ctx.fillStyle = 'rgba(24, 9, 46, 0.92)';
                                 ctx.fillRect(tx + 1, ty + 1, TILE - 2, TILE - 2);
@@ -3700,7 +4133,6 @@
                     }
                 }
 
-                // Walls '#'
                 ctx.font = 'bold 19px "Courier New", monospace';
                 ctx.lineWidth = 1.2;
                 for (let r = minRow; r <= maxRow; r++) {
@@ -3724,7 +4156,6 @@
                     }
                 }
 
-                // Spikes '^'
                 for (const hz of state.hazards) {
                     ctx.save();
                     ctx.fillStyle = hz.active ? '#fb7185' : '#475569';
@@ -3739,11 +4170,11 @@
 
                 const pulse = 1 + Math.sin(performance.now() * 0.006) * 0.1;
 
-                // Statues 'S' with square outline
                 for (const st of state.statues) {
                     ctx.save();
                     const colorMap = {
                         protection: '#34d399',
+                        void_protection: '#c084fc',
                         greed: '#fbbf24',
                         expansion: '#38bdf8'
                     };
@@ -3763,34 +4194,69 @@
                     ctx.restore();
                 }
 
-                // Exit '>'
-                ctx.save();
-                ctx.fillStyle = '#10b981';
-                ctx.shadowColor = 'rgba(16, 185, 129, 0.85)';
-                ctx.shadowBlur = 12;
-                ctx.font = `bold ${Math.round(22 * pulse)}px "Courier New", monospace`;
-                ctx.fillText('>', state.exit.x, state.exit.y + 1);
-                ctx.restore();
+                if (!state.inBasement && state.pylons.length > 0) {
+                    for (const py of state.pylons) {
+                        ctx.save();
+                        const pyColor = py.activated ? '#10b981' : '#f472b6';
+                        const pyGlow = py.activated ? 'rgba(16, 185, 129, 0.95)' : 'rgba(244, 114, 182, 0.95)';
+                        const wave = Math.sin(py.pulsePhase || 0);
+                        const outerRadius = py.radius + 6 + wave * 2.2;
 
-                // Basements 'v' with square border
+                        // Outer pulsing aura ring
+                        ctx.strokeStyle = py.activated ? 'rgba(16, 185, 129, 0.55)' : 'rgba(244, 114, 182, 0.65)';
+                        ctx.lineWidth = 1.6;
+                        ctx.beginPath();
+                        ctx.arc(py.x, py.y, outerRadius + 3, 0, Math.PI * 2);
+                        ctx.stroke();
+
+                        // Rotating diamond conduit frame around the pylon
+                        ctx.save();
+                        ctx.translate(py.x, py.y);
+                        ctx.rotate((py.rotPhase || 0) + Math.PI * 0.25);
+                        const boxSide = (py.radius + 3) * 1.45 + wave * 1.5;
+                        ctx.strokeStyle = pyColor;
+                        ctx.lineWidth = 2.2;
+                        ctx.strokeRect(-boxSide / 2, -boxSide / 2, boxSide, boxSide);
+                        ctx.restore();
+
+                        ctx.fillStyle = pyColor;
+                        ctx.shadowColor = pyGlow;
+                        ctx.shadowBlur = py.activated ? 10 : 16;
+                        ctx.font = `bold ${Math.round(21 * pulse)}px "Courier New", monospace`;
+                        ctx.fillText('P', py.x, py.y + 1);
+                        ctx.restore();
+                    }
+                }
+
+                if (state.exitUnlocked || state.inBasement) {
+                    ctx.save();
+                    ctx.fillStyle = '#10b981';
+                    ctx.shadowColor = 'rgba(16, 185, 129, 0.85)';
+                    ctx.shadowBlur = 12;
+                    ctx.font = `bold ${Math.round(22 * pulse)}px "Courier New", monospace`;
+                    ctx.fillText('>', state.exit.x, state.exit.y + 1);
+                    ctx.restore();
+                }
+
                 if (!state.inBasement && state.basements.length > 0) {
                     for (const b of state.basements) {
                         ctx.save();
                         const sqSize = b.radius * 2;
-                        ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
-                        ctx.lineWidth = 1.6;
+                        ctx.fillStyle = 'rgba(14, 116, 144, 0.32)';
+                        ctx.fillRect(b.x - sqSize / 2, b.y - sqSize / 2, sqSize, sqSize);
+                        ctx.strokeStyle = '#38bdf8';
+                        ctx.lineWidth = 2;
                         ctx.strokeRect(b.x - sqSize / 2, b.y - sqSize / 2, sqSize, sqSize);
 
-                        ctx.fillStyle = '#38bdf8';
-                        ctx.shadowColor = 'rgba(56, 189, 248, 0.88)';
-                        ctx.shadowBlur = 12;
+                        ctx.fillStyle = '#7dd3fc';
+                        ctx.shadowColor = 'rgba(56, 189, 248, 0.95)';
+                        ctx.shadowBlur = 14;
                         ctx.font = `bold ${Math.round(21 * pulse)}px "Courier New", monospace`;
                         ctx.fillText('v', b.x, b.y + 1);
                         ctx.restore();
                     }
                 }
 
-                // Coins '$'
                 ctx.font = 'bold 17px "Courier New", monospace';
                 for (const c of state.coins) {
                     const bobY = Math.sin(c.bobPhase) * 2.5;
@@ -3802,7 +4268,6 @@
                     ctx.restore();
                 }
 
-                // Dash ghosts
                 for (const gh of state.ghosts) {
                     const ratio = clamp(gh.life / gh.maxLife, 0, 1);
                     ctx.save();
@@ -3813,7 +4278,6 @@
                     ctx.restore();
                 }
 
-                // Enemies (including Brute 'B' telegraph & charge/dash indicator)
                 for (const e of state.enemies) {
                     ctx.save();
                     if (e.type === 'brute' && e.state === 'windup') {
@@ -3840,7 +4304,6 @@
                     ctx.restore();
                 }
 
-                // Projectiles
                 for (const pr of state.projectiles) {
                     ctx.save();
                     ctx.fillStyle = '#c084fc';
@@ -3851,20 +4314,18 @@
                     ctx.restore();
                 }
 
-                // Player '@'
                 const p = state.player;
                 const blinkSkip = p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0;
                 if (!blinkSkip) {
                     ctx.save();
-                    ctx.fillStyle = p.dashTimer > 0 ? '#67e8f9' : '#22d3ee';
-                    ctx.shadowColor = p.dashTimer > 0 ? 'rgba(103, 232, 249, 0.95)' : 'rgba(34, 211, 238, 0.85)';
-                    ctx.shadowBlur = p.dashTimer > 0 ? 16 : 11;
+                    ctx.fillStyle = state.godMode ? '#facc15' : (p.dashTimer > 0 ? '#67e8f9' : '#22d3ee');
+                    ctx.shadowColor = state.godMode ? 'rgba(250, 204, 21, 0.95)' : (p.dashTimer > 0 ? 'rgba(103, 232, 249, 0.95)' : 'rgba(34, 211, 238, 0.85)');
+                    ctx.shadowBlur = p.dashTimer > 0 || state.godMode ? 16 : 11;
                     ctx.font = 'bold 22px "Courier New", monospace';
                     ctx.fillText('@', p.x, p.y + 1);
                     ctx.restore();
                 }
 
-                // Guidance arrow toward nearest basement during Spike Rain
                 if (state.spikeRain && !state.inBasement && state.basements.length > 0) {
                     let nearest = state.basements[0];
                     let bestD = Math.hypot(nearest.x - p.x, nearest.y - p.y);
@@ -3890,7 +4351,6 @@
                     ctx.restore();
                 }
 
-                // Particles & popups in world space
                 for (const pt of state.particles) {
                     const alpha = clamp(pt.life / pt.maxLife, 0, 1);
                     ctx.save();
@@ -3912,7 +4372,6 @@
 
                 ctx.restore();
 
-                // Screen-space wind & rain overlays
                 ctx.save();
                 for (const wp of state.windParticles) {
                     ctx.globalAlpha = 0.24;
@@ -3936,6 +4395,19 @@
                     }
                 }
 
+                if (state.spikeRain && state.spikeRain.phase === 'raining') {
+                    const pulseAlpha = 0.16 + 0.06 * Math.sin(performance.now() * 0.014);
+                    const spikeRedGrad = ctx.createRadialGradient(
+                        VIEW_W * 0.5, VIEW_H * 0.5, VIEW_W * 0.12,
+                        VIEW_W * 0.5, VIEW_H * 0.5, VIEW_W * 0.72
+                    );
+                    spikeRedGrad.addColorStop(0, `rgba(244, 63, 94, ${(pulseAlpha * 0.55).toFixed(3)})`);
+                    spikeRedGrad.addColorStop(1, `rgba(190, 18, 60, ${(pulseAlpha + 0.12).toFixed(3)})`);
+                    ctx.fillStyle = spikeRedGrad;
+                    ctx.globalAlpha = 1;
+                    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+                }
+
                 if (atmo.vignetteAlpha > 0.07) {
                     const grad = ctx.createRadialGradient(
                         VIEW_W * 0.5, VIEW_H * 0.5, VIEW_W * 0.22,
@@ -3957,6 +4429,22 @@
                     greedGrad.addColorStop(0.65, 'rgba(234, 179, 8, 0.16)');
                     greedGrad.addColorStop(1, 'rgba(161, 98, 7, 0.28)');
                     ctx.fillStyle = greedGrad;
+                    ctx.globalAlpha = 1;
+                    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+                }
+
+                if (state.pylonAllFlashTimer > 0 && state.pylonAllFlashMaxTimer > 0) {
+                    const progress = clamp(state.pylonAllFlashTimer / state.pylonAllFlashMaxTimer, 0, 1);
+                    const flicker = 0.65 + 0.35 * Math.sin(performance.now() * 0.045);
+                    const flashAlpha = Math.pow(progress, 0.75) * 0.38 * flicker;
+                    const greenFlashGrad = ctx.createRadialGradient(
+                        VIEW_W * 0.5, VIEW_H * 0.5, VIEW_W * 0.05,
+                        VIEW_W * 0.5, VIEW_H * 0.5, VIEW_W * 0.75
+                    );
+                    greenFlashGrad.addColorStop(0, `rgba(52, 211, 153, ${(flashAlpha * 0.65).toFixed(3)})`);
+                    greenFlashGrad.addColorStop(0.6, `rgba(16, 185, 129, ${flashAlpha.toFixed(3)})`);
+                    greenFlashGrad.addColorStop(1, `rgba(5, 150, 105, ${(flashAlpha * 1.15).toFixed(3)})`);
+                    ctx.fillStyle = greenFlashGrad;
                     ctx.globalAlpha = 1;
                     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
                 }
@@ -4036,6 +4524,41 @@
                 if (e.code === 'KeyF' || e.code === 'F11') {
                     e.preventDefault();
                     toggleFullscreen();
+                    return;
+                }
+
+                // Temporary testing cheat codes: [T] teleport to Floor 15, [G] toggle God Mode
+                if (e.code === 'KeyT') {
+                    e.preventDefault();
+                    state.floor = 15;
+                    state.stalker = null;
+                    state.spikeRain = null;
+                    state.rainDrops = [];
+                    runModal.classList.remove('active');
+                    pauseModal.classList.remove('active');
+                    shrineModal.classList.remove('active');
+                    generateArena();
+                    saveRecords();
+                    updateHUD();
+                    if (state.mode !== 'playing') {
+                        state.mode = 'playing';
+                        audioEngine.syncBgmForMode();
+                    }
+                    audioEngine.refreshFloorBgm();
+                    spawnPopup(state.player.x, state.player.y - 18, 'TELEPORTED TO FLOOR 15', '#22d3ee');
+                    return;
+                }
+
+                if (e.code === 'KeyG') {
+                    e.preventDefault();
+                    state.godMode = !state.godMode;
+                    updateHUD();
+                    spawnPopup(
+                        state.player.x,
+                        state.player.y - 18,
+                        state.godMode ? 'GOD MODE: ON' : 'GOD MODE: OFF',
+                        state.godMode ? '#facc15' : '#94a3b8'
+                    );
                     return;
                 }
 
